@@ -32,3 +32,13 @@ These rules were written before the detector was scored against any labels.
 The events were drafted by an AI assistant (Claude) from web sources. The `checked` column says whether the project
 owner has checked the source and date. The assistant had already seen the two largest moves of each instrument while
 testing the pipeline, so the list is not fully independent of the data.
+
+## Comparing the two detectors
+
+Written after the baseline's results were known, but before the Mahalanobis detector was scored.
+
+- Only the crypto labels are used. The ECB publishes no price range or volume, so the Mahalanobis detector has
+  nothing to combine for FX.
+- Main comparison: each detector with its own limit, fixed in advance (3.5 and 4.23, equally strict in theory).
+- Second comparison: the Mahalanobis limit is moved until it flags as many crypto days as the baseline. This is
+  needed because a detector can find more events simply by raising more alerts. It uses no labels.
