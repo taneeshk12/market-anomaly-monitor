@@ -49,7 +49,7 @@ test-unit:  ## Unit tests (no database, no network)
 # Integration tests use a throwaway mam_test_* database. `@` keeps the password out of the terminal.
 test:  ## All tests with coverage (needs `make up`)
 	@TEST_PG_ADMIN_URL="postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(POSTGRES_HOST):$(POSTGRES_PORT)/postgres" \
-		$(PY) -m pytest --cov=ingestion --cov-report=term-missing
+		$(PY) -m pytest --cov=ingestion --cov=detection --cov-report=term-missing
 
 lint:  ## Ruff lint + format check
 	.venv/bin/ruff check . && .venv/bin/ruff format --check .

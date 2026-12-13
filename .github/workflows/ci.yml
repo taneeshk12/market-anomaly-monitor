@@ -52,7 +52,7 @@ jobs:
       - name: Unit + integration tests
         env:
           TEST_PG_ADMIN_URL: postgresql://ci:ci@localhost:5432/postgres
-        run: pytest --cov=ingestion --cov-report=term-missing
+        run: pytest --cov=ingestion --cov=detection --cov-report=term-missing
       - name: Load synthetic data through the real load functions
         env:
           ALLOW_SYNTHETIC_LOAD: "1"

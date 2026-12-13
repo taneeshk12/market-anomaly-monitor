@@ -10,7 +10,7 @@ select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["UP017"]  # timezone.utc is equally correct and used throughout
 
 [tool.ruff.lint.isort]
-known-first-party = ["ingestion"]
+known-first-party = ["detection", "ingestion"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
