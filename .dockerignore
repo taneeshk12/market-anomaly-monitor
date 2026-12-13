@@ -1,0 +1,14 @@
+# Allow-list: nothing gets into the image unless it is named here (so never .env or raw data).
+*
+!requirements.txt
+!requirements-dbt.txt
+!ingestion/
+!detection/
+!sql/
+!dbt/
+!scripts/daily.sh
+dbt/target
+dbt/logs
+dbt/profiles.yml
+dbt/.user.yml
+**/__pycache__

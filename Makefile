@@ -8,7 +8,7 @@ DBT    := cd dbt && ../.venv-dbt/bin/dbt
 export
 
 .DEFAULT_GOAL := help
-.PHONY: help install up down db-shell backfill ingest dbt-profile dbt-build dbt-freshness detect evaluate daily test test-unit lint format
+.PHONY: help install up down db-shell backfill ingest dbt-profile dbt-build dbt-freshness detect evaluate daily image docker-daily test test-unit lint format
 
 help:  ## Show available targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -48,6 +48,12 @@ evaluate:  ## Compare the detector with the labels -> docs/EVALUATION.md
 	$(PY) -m detection.evaluate
 
 daily: ingest dbt-freshness dbt-build detect  ## Everything the daily run does
+
+image:  ## Build the Docker image of the daily job
+	docker compose build daily
+
+docker-daily: image  ## Run the daily job in its container, like in the cloud
+	docker compose run --rm daily
 
 test-unit:  ## Unit tests (no database, no network)
 	$(PY) -m pytest tests/unit

@@ -6,7 +6,8 @@ base for a monitor that will flag unusual price and volume moves and explain eac
 This is an analysis and engineering project. It does not predict prices, and nothing in it is trading advice.
 
 **Status:** ingestion, warehouse, dbt models and a baseline anomaly detector work locally. A second
-detector was compared with it. The evaluation is a first draft. AWS deployment, Airflow and the dashboard are not built yet.
+detector was compared with it. The evaluation is a first draft.
+The daily job is packed in a Docker image. AWS deployment, Airflow and the dashboard are not built yet.
 
 ## Architecture
 
@@ -47,6 +48,11 @@ make test
 ```
 
 After that, `make daily` loads the last 10 days, checks freshness, rebuilds the models and updates the alerts.
+
+`make docker-daily` runs the same job inside its Docker image, the way it will run in the cloud. The image has no
+passwords in it, runs as a normal user and stops with an error status at the first failed step, so bad data never
+reaches the detector. On an empty database, the first run needs the full history:
+`docker compose run --rm daily scripts/daily.sh --backfill`.
 
 ## Design decisions
 

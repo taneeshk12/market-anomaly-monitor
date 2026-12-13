@@ -64,3 +64,11 @@ jobs:
           ../.venv-dbt/bin/dbt build --profiles-dir . --project-dir .
       - name: Detect and save alerts on the synthetic data
         run: python -m detection
+      - name: Build the Docker image
+        run: docker build -t market-anomaly-monitor .
+      - name: Run dbt and detection from the image  # without ingestion: CI does not download real data
+        run: >
+          docker run --rm --network host
+          -e POSTGRES_HOST -e POSTGRES_PORT -e POSTGRES_USER -e POSTGRES_PASSWORD -e POSTGRES_DB
+          market-anomaly-monitor
+          sh -c 'cd dbt && $DBT build --profiles-dir . --project-dir . && cd .. && python -m detection'
