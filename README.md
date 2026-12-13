@@ -5,8 +5,8 @@ base for a monitor that will flag unusual price and volume moves and explain eac
 
 This is an analysis and engineering project. It does not predict prices, and nothing in it is trading advice.
 
-**Status:** ingestion, warehouse, dbt models and a baseline anomaly detector work locally. The detector has not been
-evaluated yet. A second detector, AWS deployment, Airflow and the dashboard are not built yet.
+**Status:** ingestion, warehouse, dbt models and a baseline anomaly detector work locally. The evaluation
+is a first draft. A second detector, AWS deployment, Airflow and the dashboard are not built yet.
 
 ## Architecture
 
@@ -42,6 +42,7 @@ make up
 make backfill          # all history, about 3 minutes
 make dbt-build
 make detect            # score all days and save the alerts
+make evaluate          # compare with the labels
 make test
 ```
 
@@ -69,9 +70,30 @@ looking at any labelled events. Each alert is explained from a template that onl
 > about 2.1%. Volume was 4.8 times its usual level (score +4.5, unusual). Other crypto instruments with an unusual
 > price move that day: 3 of 3 (BNBUSDT -44.1%, ETHUSDT -44.6%, XRPUSDT -34.9%).
 
+### Evaluation (draft)
+
+The event list was drafted by an AI assistant from news sources and **has not been checked by hand yet**. It was
+committed before the first scoring run. Rules: [docs/LABELLING.md](docs/LABELLING.md). Every event with its scores:
+[docs/EVALUATION.md](docs/EVALUATION.md).
+
+| Robust z-score | Result |
+|---|---|
+| Events flagged (recall) | 17 of 24 (71%, 95% interval 51% to 85%) |
+| Random ordinary days flagged | 6 of 120 (5%) |
+| Precision on this label set | 17 of 23 (74%) |
+| Alerts per week, 12 instruments | 2.1 |
+
+What it misses:
+
+- **News that barely moved the daily price**, such as the first ECB rate rise in 2022 or the approval of US bitcoin
+  ETFs in 2024. A detector that sees only prices and volume cannot find these.
+- **Moves just below the limit**, such as the UK mini-budget in 2022 (+3.1) and the German spending plans in 2025
+  (+3.3 for EURUSD, while four other euro rates were flagged that day). It scores each instrument alone, so it does
+  not use the fact that several moved together.
+
 ## Limits
 
-- Alerts say that a move was unusual, not why it happened. How many alerts are useful is not measured yet.
+- Alerts say that a move was unusual, not why it happened. Most alerts have no label, so it is unknown how many are useful.
 - The two sources are measured at different times: ECB rates at 14:15 Frankfurt time, Binance closes at the end of
   the UTC day. Same-day moves are not directly comparable.
 - An FX return after a weekend or holiday covers several days (`days_since_previous`).
