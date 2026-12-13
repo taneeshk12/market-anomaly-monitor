@@ -8,7 +8,7 @@ DBT    := cd dbt && ../.venv-dbt/bin/dbt
 export
 
 .DEFAULT_GOAL := help
-.PHONY: help install up down db-shell backfill ingest dbt-profile dbt-build dbt-freshness daily test test-unit lint format
+.PHONY: help install up down db-shell backfill ingest dbt-profile dbt-build dbt-freshness scores daily test test-unit lint format
 
 help:  ## Show available targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -40,6 +40,9 @@ dbt-build: dbt-profile  ## Build all models and run all data tests
 
 dbt-freshness: dbt-profile  ## Check that the newest day in each source is recent
 	$(DBT) source freshness --profiles-dir . --project-dir .
+
+scores:  ## Score every day with the baseline and print a summary
+	$(PY) -m detection
 
 daily: ingest dbt-freshness dbt-build  ## Everything the daily run does
 
