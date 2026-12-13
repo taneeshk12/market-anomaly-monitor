@@ -39,6 +39,7 @@ down)
   select_state
   REPO=$(terraform output -raw repository_url 2>/dev/null || true)
   terraform destroy -input=false -auto-approve
+  docker rm --force floci-aws-ui >/dev/null 2>&1 || true # the web console, which Floci starts itself
   "${COMPOSE[@]}" down --volumes
   if [ -n "$REPO" ]; then
     docker logout "${REPO%%/*}" >/dev/null
