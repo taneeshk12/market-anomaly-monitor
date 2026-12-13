@@ -5,8 +5,8 @@ base for a monitor that will flag unusual price and volume moves and explain eac
 
 This is an analysis and engineering project. It does not predict prices, and nothing in it is trading advice.
 
-**Status:** ingestion, warehouse and dbt models work locally. Anomaly detection, AWS deployment, Airflow and the
-dashboard are not built yet.
+**Status:** ingestion, warehouse, dbt models and a baseline anomaly detector work locally. The detector has not been
+evaluated yet. A second detector, AWS deployment, Airflow and the dashboard are not built yet.
 
 ## Architecture
 
@@ -17,6 +17,7 @@ flowchart LR
     ING --> PG[(PostgreSQL<br/>star schema)]
     PG --> DBT[dbt<br/>staging, intermediate, marts<br/>data tests]
     DBT --> MART[fct_market_daily]
+    MART --> DET[Baseline detector<br/>robust z-score] --> ALERT[fact_alert<br/>with explanations]
 ```
 
 ## What is loaded
@@ -40,10 +41,11 @@ make install
 make up
 make backfill          # all history, about 3 minutes
 make dbt-build
+make detect            # score all days and save the alerts
 make test
 ```
 
-After that, `make daily` loads the last 10 days, checks freshness and rebuilds the models.
+After that, `make daily` loads the last 10 days, checks freshness, rebuilds the models and updates the alerts.
 
 ## Design decisions
 
@@ -57,8 +59,19 @@ After that, `make daily` loads the last 10 days, checks freshness and rebuilds t
 - **Freshness** is measured on the newest trading day, not on the load time, so a job that runs but receives
   nothing new is noticed.
 
+## Baseline detector
+
+Each day's log return and log volume are compared with the 60 observations before it, using the median and the
+median absolute deviation. A score beyond ±3.5 raises an alert. The limit is a common rule of thumb, fixed before
+looking at any labelled events. Each alert is explained from a template that only quotes the data, for example:
+
+> 2020-03-12: BTC fell 39.5% against USDT (close 4,800). The price score is -23.9, unusual: a normal-sized move is
+> about 2.1%. Volume was 4.8 times its usual level (score +4.5, unusual). Other crypto instruments with an unusual
+> price move that day: 3 of 3 (BNBUSDT -44.1%, ETHUSDT -44.6%, XRPUSDT -34.9%).
+
 ## Limits
 
+- Alerts say that a move was unusual, not why it happened. How many alerts are useful is not measured yet.
 - The two sources are measured at different times: ECB rates at 14:15 Frankfurt time, Binance closes at the end of
   the UTC day. Same-day moves are not directly comparable.
 - An FX return after a weekend or holiday covers several days (`days_since_previous`).

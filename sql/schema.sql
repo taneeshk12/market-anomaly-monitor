@@ -50,3 +50,14 @@ create table if not exists fact_price_daily (
     check (high >= greatest(open, close, low)),
     check (low <= least(open, close))
 );
+
+-- Output of detection/: one row per detector, instrument and day that looked unusual.
+create table if not exists fact_alert (
+    detector        text not null,
+    instrument_key  integer not null references dim_instrument,
+    date_key        integer not null references dim_date,
+    return_score    double precision,
+    volume_score    double precision,
+    explanation     text not null,
+    primary key (detector, instrument_key, date_key)
+);

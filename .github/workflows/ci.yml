@@ -62,5 +62,5 @@ jobs:
         run: |
           cp profiles.example.yml profiles.yml
           ../.venv-dbt/bin/dbt build --profiles-dir . --project-dir .
-      - name: Score the synthetic data
+      - name: Detect and save alerts on the synthetic data
         run: python -m detection

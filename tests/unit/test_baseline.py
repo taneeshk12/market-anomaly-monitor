@@ -5,11 +5,13 @@ from detection.baseline import robust_z_score, rolling_scores
 
 def test_worked_example():
     # median = 3, distances = 2, 1, 0, 1, 2, so MAD = 1
-    assert robust_z_score(6, [1, 2, 3, 4, 5]) == pytest.approx(3 / 1.4826)
+    score = robust_z_score(6, [1, 2, 3, 4, 5])
+    assert score.z == pytest.approx(3 / 1.4826)
+    assert (score.usual, score.spread) == (3, pytest.approx(1.4826))
 
 
 def test_sign_shows_the_direction():
-    assert robust_z_score(0, [1, 2, 3, 4, 5]) < 0 < robust_z_score(6, [1, 2, 3, 4, 5])
+    assert robust_z_score(0, [1, 2, 3, 4, 5]).z < 0 < robust_z_score(6, [1, 2, 3, 4, 5]).z
 
 
 def test_one_old_crash_does_not_hide_a_new_one():

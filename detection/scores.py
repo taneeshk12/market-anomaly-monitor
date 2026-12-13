@@ -9,32 +9,49 @@ from math import log
 
 from psycopg2.extensions import connection
 
-from detection.baseline import rolling_scores
+from detection.baseline import Score, rolling_scores
+
+
+@dataclass(frozen=True)
+class Observation:
+    instrument_key: int
+    symbol: str
+    asset_class: str
+    base: str
+    quote: str
+    day: date
+    price: float
+    days_since_previous: int | None
+    log_return: float | None
+    volume: float | None  # always None for FX: the ECB publishes no volume
 
 
 @dataclass(frozen=True)
 class DayScore:
-    symbol: str
-    day: date
-    return_score: float | None
-    volume_score: float | None  # always None for FX: the ECB publishes no volume
+    observation: Observation
+    price_move: Score | None
+    volume: Score | None  # calculated on log(volume)
 
 
-def score_rows(rows: list[tuple[str, date, float | None, float | None]]) -> list[DayScore]:
-    """Rows are (symbol, day, log_return, volume), sorted by symbol and day."""
+def score_observations(observations: list[Observation]) -> list[DayScore]:
+    """Observations must be sorted by symbol and day."""
     result: list[DayScore] = []
-    for symbol, group in groupby(rows, key=lambda row: row[0]):  # never mix two instruments
-        _, dates, returns, volumes = zip(*group, strict=True)
+    for _, group in groupby(observations, key=lambda o: o.symbol):  # never mix two instruments
+        series = list(group)
+        moves = rolling_scores([o.log_return for o in series])
         # On a log scale, twice the usual volume is as far from normal as half of it.
-        log_volumes = [log(v) if v else None for v in volumes]
-        result += [
-            DayScore(symbol, *scored)
-            for scored in zip(dates, rolling_scores(returns), rolling_scores(log_volumes), strict=True)
-        ]
+        volumes = rolling_scores([log(o.volume) if o.volume else None for o in series])
+        result += map(DayScore, series, moves, volumes)
     return result
 
 
-def read_rows(conn: connection) -> list[tuple[str, date, float | None, float | None]]:
+def read_observations(conn: connection) -> list[Observation]:
     with conn.cursor() as cur:
-        cur.execute("select symbol, date, log_return::float, volume::float from marts.fct_market_daily order by 1, 2")
-        return cur.fetchall()
+        cur.execute(
+            """select f.instrument_key, f.symbol, f.asset_class, i.base_currency, i.quote_currency, f.date,
+                      f.price::float, f.days_since_previous, f.log_return::float, f.volume::float
+               from marts.fct_market_daily f
+               join dim_instrument i using (instrument_key)
+               order by f.symbol, f.date"""
+        )
+        return [Observation(*row) for row in cur.fetchall()]
