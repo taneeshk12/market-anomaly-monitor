@@ -12,7 +12,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
       FLOCI_HOSTNAME: floci
-      FLOCI_SERVICES_UI_ENABLED: "false"
+      FLOCI_SERVICES_UI_ENABLED: "true" # web console on http://localhost:4500
+      FLOCI_SERVICES_UI_BIND_ADDRESS: 127.0.0.1
       FLOCI_SERVICES_DOCKER_NETWORK: mam-floci
       FLOCI_SERVICES_ECS_DOCKER_NETWORK: mam-floci
     networks:
