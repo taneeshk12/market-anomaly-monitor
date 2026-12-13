@@ -5,8 +5,8 @@ base for a monitor that will flag unusual price and volume moves and explain eac
 
 This is an analysis and engineering project. It does not predict prices, and nothing in it is trading advice.
 
-**Status:** ingestion, warehouse, dbt models and a baseline anomaly detector work locally. The evaluation
-is a first draft. A second detector, AWS deployment, Airflow and the dashboard are not built yet.
+**Status:** ingestion, warehouse, dbt models and a baseline anomaly detector work locally. A second
+detector was compared with it. The evaluation is a first draft. AWS deployment, Airflow and the dashboard are not built yet.
 
 ## Architecture
 
@@ -90,6 +90,23 @@ What it misses:
 - **Moves just below the limit**, such as the UK mini-budget in 2022 (+3.1) and the German spending plans in 2025
   (+3.3 for EURUSD, while four other euro rates were flagged that day). It scores each instrument alone, so it does
   not use the fact that several moved together.
+
+### Second detector: Mahalanobis distance (crypto only)
+
+It scores price move, price range and volume together and takes into account how they normally move together. It
+cannot be used for FX, because the ECB publishes no range or volume.
+
+| Detector | Events flagged | Ordinary days flagged | Alerts per week, 5 instruments |
+|---|---|---|---|
+| Robust z-score, limit ±3.5 | 8 of 10 | 4 of 50 | 1.4 |
+| Mahalanobis, limit 4.23 (fixed in advance) | 8 of 10 | 3 of 50 | 1.7 |
+| Mahalanobis, same number of alerts as the z-score | 8 of 10 | 2 of 50 | 1.4 |
+
+**No measurable difference.** Both find the same 8 events and miss the same 2. The difference on ordinary days is one
+or two days out of 50, which can be chance. With equally many alerts (516 each), they agree on 401 days.
+
+The z-score therefore stays the detector that saves alerts: it works for all 12 instruments, and its scores are easier
+to explain.
 
 ## Limits
 

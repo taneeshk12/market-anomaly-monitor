@@ -1,8 +1,9 @@
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
 
-from detection.evaluate import alerts_per_week, interval, judge, rate, report
+from detection.evaluate import alerts_per_week, comparison, interval, judge, rate, report, same_budget_limit
 from detection.labels import Label
 from detection.scores import score_observations
 from tests.unit.test_scores import START, series
@@ -16,9 +17,9 @@ def outcome(day, scores=SCORES):
 
 
 def test_alert_counts_on_the_day_or_the_next_day_with_data():
-    assert outcome(CRASH_DAY).flagged
-    assert outcome(CRASH_DAY - timedelta(1)).flagged
-    assert not outcome(CRASH_DAY - timedelta(2)).flagged
+    assert outcome(CRASH_DAY).flagged()
+    assert outcome(CRASH_DAY - timedelta(1)).flagged()
+    assert not outcome(CRASH_DAY - timedelta(2)).flagged()
 
 
 def test_day_without_data_uses_only_the_next_day_with_data():
@@ -45,3 +46,18 @@ def test_report_and_rates():
     assert "- FX events | no cases" in text
     assert "0 of 1 events" in text
     assert rate(1, 4).startswith("25% (1 of 4")
+
+
+def test_same_budget_gives_both_detectors_equally_many_alerts():
+    scores = [replace(s, distance=float(i)) for i, s in enumerate(SCORES)]  # the baseline flags only the crash day
+    limit = same_budget_limit(scores)
+    assert sum(s.distance > limit for s in scores) == 1
+
+
+def test_comparison_uses_only_crypto():
+    scores = [replace(s, distance=float(i)) for i, s in enumerate(SCORES)]
+    fx = score_observations(series("EURUSD", 0.3, None, asset_class="fx"))
+    events = [outcome(CRASH_DAY, scores), judge(Label(CRASH_DAY, "EURUSD", "x"), fx)]
+    text = comparison(events, [outcome(CRASH_DAY - timedelta(5), scores)], scores + fx)
+    assert text.count("(1 of 1;") == 4  # 3 find the event, 1 also flags the ordinary day
+    assert "EURUSD" not in text
