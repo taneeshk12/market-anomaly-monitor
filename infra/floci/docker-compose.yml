@@ -1,0 +1,24 @@
+# Floci, a local AWS emulator for practising with the Terraform files. Nothing here reaches real AWS.
+# It starts real containers for the database, the image registry and the task, so it needs the Docker socket.
+# That gives it full control over Docker on this machine: run only the pinned version, and only locally.
+name: mam-floci
+services:
+  floci:
+    image: floci/floci:2.6.0
+    container_name: mam_floci
+    ports:
+      - "127.0.0.1:4566:4566"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      FLOCI_HOSTNAME: floci
+      FLOCI_SERVICES_UI_ENABLED: "false"
+      FLOCI_SERVICES_DOCKER_NETWORK: mam-floci
+      FLOCI_SERVICES_ECS_DOCKER_NETWORK: mam-floci
+    networks:
+      default:
+        aliases: [floci]
+
+networks:
+  default:
+    name: mam-floci

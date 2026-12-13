@@ -7,7 +7,8 @@ This is an analysis and engineering project. It does not predict prices, and not
 
 **Status:** ingestion, warehouse, dbt models and a baseline anomaly detector work locally. A second
 detector was compared with it. The evaluation is a first draft.
-The daily job is packed in a Docker image. AWS deployment, Airflow and the dashboard are not built yet.
+The daily job is packed in a Docker image. Its AWS setup is written in Terraform and tested against a local emulator,
+not on real AWS yet ([infra/](infra/README.md)). Airflow and the dashboard are not built yet.
 
 ## Architecture
 

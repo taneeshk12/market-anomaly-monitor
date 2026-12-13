@@ -28,3 +28,10 @@ dbt/.user.yml
 .vscode/
 .idea/
 *.log
+
+# Terraform (the state can contain sensitive values)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
