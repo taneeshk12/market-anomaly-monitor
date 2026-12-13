@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: warehouse
+    schema: public
+    description: Star schema loaded by the Python ingestion (sql/schema.sql).
+    tables:
+      - name: dim_instrument
+      - name: dim_date
+      # Freshness looks at the newest trading day, not at the load time: a job that runs daily but
+      # receives no new data must still be noticed. date_key is the start of the day, hence the margins.
+      - name: fact_fx_daily
+        config:
+          loaded_at_field: "to_date(date_key::text, 'YYYYMMDD')::timestamp"
+          freshness:  # longest regular gap: Maundy Thursday to the Tuesday after Easter
+            warn_after: {count: 6, period: day}
+            error_after: {count: 8, period: day}
+      - name: fact_price_daily
+        config:
+          loaded_at_field: "to_date(date_key::text, 'YYYYMMDD')::timestamp"
+          freshness:
+            warn_after: {count: 3, period: day}
+            error_after: {count: 5, period: day}

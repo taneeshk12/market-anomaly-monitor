@@ -1,0 +1,26 @@
+name: market
+version: "1.0.0"
+config-version: 2
+profile: market
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+# The Python ingestion owns schema `public`. dbt only reads from it and writes to its own schemas.
+models:
+  market:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+flags:
+  send_anonymous_usage_stats: false

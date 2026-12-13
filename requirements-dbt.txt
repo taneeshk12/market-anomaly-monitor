@@ -1,0 +1,3 @@
+# dbt lives in its own virtualenv (.venv-dbt) so its dependency tree cannot conflict with the pipeline.
+dbt-core~=1.11.0
+dbt-postgres~=1.10.0

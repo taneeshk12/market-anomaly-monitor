@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: fct_market_daily
+    description: Price, volume and return per instrument and day with data.
+    data_tests:
+      - unique_combination: {arguments: {columns: [symbol, date]}}
+    columns:
+      - name: symbol
+        data_tests: [not_null]
+      - name: date
+        data_tests: [not_null]
+      - name: price
+        description: ECB reference rate (quote currency per EUR) or Binance close (USDT).
+        data_tests: [not_null]
+      - name: days_since_previous
+        description: >
+          Calendar days covered by log_return. 3 for an ordinary FX Monday, up to 5 around Easter and
+          Christmas, always 1 for crypto. Null on an instrument's first day.
+        data_tests:
+          - accepted_range: {arguments: {min_value: 1, max_value: 5}}
+      - name: log_return
+        description: >
+          ln(price / previous available price), calculated by this project. For FX a positive value means
+          the euro got stronger. Null on an instrument's first day.
+      - name: range_share
+        description: (high - low) / low. Crypto only.
+        data_tests:
+          - accepted_range: {arguments: {min_value: 0}}
+
+  - name: mart_instrument_coverage
+    description: First day, last day and row count per instrument.
+    columns:
+      - name: symbol
+        data_tests: [unique, not_null]

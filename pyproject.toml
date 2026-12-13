@@ -1,0 +1,21 @@
+# Tool configuration only: the project is not packaged; dependencies live in requirements*.txt.
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+extend-exclude = [".venv-dbt", "dbt"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["UP017"]  # timezone.utc is equally correct and used throughout
+
+[tool.ruff.lint.isort]
+known-first-party = ["ingestion"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: needs a PostgreSQL server (set TEST_PG_ADMIN_URL); creates and drops a throwaway database",
+]

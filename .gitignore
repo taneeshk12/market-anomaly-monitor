@@ -1,0 +1,30 @@
+# Secrets
+.env
+
+# Raw source files are not redistributed (Binance data: CC BY-NC-SA 4.0) and can be downloaded again
+data/raw/*
+!data/raw/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-dbt/
+.coverage
+coverage.xml
+junit*.xml
+.pytest_cache/
+.ruff_cache/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+dbt/profiles.yml
+dbt/.user.yml
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+*.log

@@ -1,0 +1,7 @@
+version: 2
+
+models:
+  - name: int_observations_daily
+    description: One row per instrument and day with data, both sources in one shape.
+    data_tests:
+      - unique_combination: {arguments: {columns: [instrument_key, date]}}
