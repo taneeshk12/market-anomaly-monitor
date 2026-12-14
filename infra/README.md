@@ -1,10 +1,10 @@
 # Infrastructure
 
-Terraform files for running the daily job on AWS: a small network, PostgreSQL (RDS), an image registry (ECR) and an
-ECS Fargate task with its log.
+Terraform files for running the daily job on AWS: a small network, PostgreSQL (RDS), an image registry (ECR), an
+ECS Fargate task with its log, a daily schedule and failure alerts.
 
 **Status:** tested only against [Floci](https://github.com/floci-io/floci), a local AWS emulator. Not deployed to real
-AWS yet. The daily schedule and the failure alarm are not built yet.
+AWS yet.
 
 ## Practise locally
 
@@ -24,6 +24,27 @@ work, how long things take or what they cost. These need a real deployment.
 
 Floci gets access to the Docker socket, because it starts real containers for the database, registry and task. That
 means full control over Docker on the machine, so the version is pinned and its port is open only locally.
+
+## Schedule and alerts
+
+The task starts every day at 18:00 Frankfurt time, after the ECB rates (around 16:00) and the Binance files. A missed
+day needs no repair: every run reloads the last 10 days. On a new database, run `./run_task.sh --backfill` once first.
+
+| Problem | How it is noticed |
+|---|---|
+| The run stops with an error, or its container cannot start | ECS event, message at once |
+| No run finishes for 26 hours, for whatever reason | CloudWatch alarm on the log line `== done` |
+
+To get the messages by email, run `export TF_VAR_alert_email=...` before `terraform apply` and click the confirmation
+link AWS sends. A new deployment starts with the second alarm on, until the first run has finished.
+
+Tested in the emulator: the schedule started the task by itself, a failing run sent one message and a successful run
+sent none. Not shown by the emulator:
+
+- A real failed start. Floci leaves out the field `stopCode`, so this was tested with an imitated event.
+- The alarm returning to OK after a run. The finished run was counted, but the alarm state did not change within the
+  few minutes of the test. Its messages were tested by setting the state by hand.
+- Email delivery.
 
 ## Decisions
 

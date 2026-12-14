@@ -32,3 +32,15 @@ variable "start_date" {
   type        = string
   default     = "2020-01-01"
 }
+
+variable "schedule" {
+  description = "When the daily task starts, in Frankfurt time."
+  type        = string
+  default     = "cron(0 18 * * ? *)"
+}
+
+variable "alert_email" {
+  description = "Address for failure alerts. Set TF_VAR_alert_email instead of writing it into a file."
+  type        = string
+  default     = null
+}
