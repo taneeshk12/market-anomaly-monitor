@@ -29,3 +29,8 @@ output "network_configuration" {
 output "alerts_topic" {
   value = aws_sns_topic.alerts.arn
 }
+
+output "deploy_role_arn" {
+  description = "Set as the variable AWS_DEPLOY_ROLE_ARN of the GitHub environment \"aws\""
+  value       = aws_iam_role.deploy.arn
+}

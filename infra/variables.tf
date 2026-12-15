@@ -44,3 +44,9 @@ variable "alert_email" {
   type        = string
   default     = null
 }
+
+variable "github_repository" {
+  description = "owner/name of the GitHub repository whose workflow may push images."
+  type        = string
+  default     = "taneeshk12/market-anomaly-monitor"
+}

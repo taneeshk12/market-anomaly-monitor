@@ -1,0 +1,68 @@
+name: Deploy
+
+# Builds the image for AWS and pushes it to ECR after CI passed on main. The daily task runs the tag "latest",
+# so the next scheduled run uses the new image. Nothing happens until the GitHub environment "aws" has the
+# variables AWS_DEPLOY_ROLE_ARN and AWS_REGION (see infra/README.md).
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false # never stop a push halfway
+
+jobs:
+  push-image:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04-arm # Fargate runs ARM64 (cheaper); building on ARM needs no emulation
+    environment: aws
+    permissions:
+      contents: read
+      id-token: write # lets the job ask GitHub for the signed token that AWS checks
+    env:
+      ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+    steps:
+      - name: Skip when AWS is not set up
+        if: env.ROLE == ''
+        run: echo "::notice::No AWS_DEPLOY_ROLE_ARN in the environment 'aws'; nothing deployed."
+
+      # Third-party actions that receive credentials are pinned to a commit, not to a tag that can move.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.ROLE != ''
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }} # exactly the commit CI tested
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        if: env.ROLE != ''
+        with:
+          role-to-assume: ${{ env.ROLE }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
+        if: env.ROLE != ''
+
+      - name: Build
+        if: env.ROLE != ''
+        run: docker build -t image .
+
+      - name: Check that the image starts
+        if: env.ROLE != ''
+        run: docker run --rm image python -c "import ingestion.__main__, detection.__main__"
+
+      - name: Push, first under the commit, then as latest
+        if: env.ROLE != ''
+        env:
+          REPO: ${{ steps.ecr.outputs.registry }}/market-anomaly-monitor
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          docker tag image "$REPO:$SHA" && docker push "$REPO:$SHA"
+          docker tag image "$REPO:latest" && docker push "$REPO:latest"
+          echo "Pushed $REPO:$SHA as latest" >> "$GITHUB_STEP_SUMMARY"
