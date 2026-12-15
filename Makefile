@@ -8,7 +8,7 @@ DBT    := cd dbt && ../.venv-dbt/bin/dbt
 export
 
 .DEFAULT_GOAL := help
-.PHONY: help install up down db-shell backfill ingest dbt-profile dbt-build dbt-freshness detect evaluate daily image docker-daily practice-up practice-run practice-down test test-unit lint format
+.PHONY: help install up down db-shell backfill ingest dbt-profile dbt-build dbt-freshness detect evaluate daily image docker-daily airflow-up airflow-down practice-up practice-run practice-down test test-unit lint format
 
 help:  ## Show available targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -54,6 +54,12 @@ image:  ## Build the Docker image of the daily job
 
 docker-daily: image  ## Run the daily job in its container, like in the cloud
 	docker compose run --rm daily
+
+airflow-up:  ## Start local Airflow on http://localhost:8085 (the DAG starts paused)
+	docker compose --profile airflow up -d --build --wait airflow
+
+airflow-down:  ## Stop local Airflow (keeps its history)
+	docker compose --profile airflow stop airflow
 
 practice-up: image  ## Create the AWS setup in a local emulator (Floci) and push the image to it
 	infra/floci/practice.sh up

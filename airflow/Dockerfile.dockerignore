@@ -1,0 +1,14 @@
+# Used instead of /.dockerignore when building airflow/Dockerfile. Allow-list: never .env or raw data.
+*
+!requirements.txt
+!requirements-dbt.txt
+!ingestion/
+!detection/
+!sql/
+!dbt/
+!airflow/dags/
+dbt/target
+dbt/logs
+dbt/profiles.yml
+dbt/.user.yml
+**/__pycache__

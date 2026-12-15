@@ -37,5 +37,36 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       START_DATE: ${START_DATE:-2020-01-01}
 
+  # Local Airflow that runs the daily job as a DAG (airflow/dags). Started with `make airflow-up`.
+  # Its own bookkeeping goes into SQLite in the volume below, the market data into the database above.
+  airflow:
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    image: market-anomaly-monitor-airflow
+    container_name: mam_airflow
+    profiles: [airflow]
+    command: airflow standalone
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8085:8080"
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      START_DATE: ${START_DATE:-2020-01-01}
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: Europe/Berlin
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"  # nothing runs until it is switched on
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"  # no login; the port is open only on this machine
+    volumes:
+      - airflow:/opt/airflow
+      - ./data/raw:/opt/mam/data/raw
+
 volumes:
   pgdata:
+  airflow:

@@ -73,6 +73,15 @@ jobs:
           market-anomaly-monitor
           sh -c 'cd dbt && $DBT build --profiles-dir . --project-dir . && cd .. && python -m detection'
 
+  airflow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Airflow image
+        run: docker build -f airflow/Dockerfile -t airflow-check .
+      - name: Load the DAG
+        run: docker run --rm -e AIRFLOW__CORE__LOAD_EXAMPLES=false -v "$PWD/airflow/check_dags.py:/tmp/check_dags.py:ro" airflow-check python /tmp/check_dags.py
+
   terraform:
     runs-on: ubuntu-latest
     defaults:
