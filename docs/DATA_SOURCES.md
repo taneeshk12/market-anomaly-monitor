@@ -15,6 +15,14 @@ Terms checked on **2026-12-13**. Raw files are not committed to this repository.
 **Attribution:** Source: European Central Bank (ECB), euro foreign exchange reference rates.
 Returns and all other derived figures are calculations by this project, not ECB data.
 
+
+## ECB monetary policy decision dates (used in the announcement study)
+
+- Dates of the scheduled decisions, each with its press release:
+  https://www.ecb.europa.eu/press/govcdec/mopo/html/index.en.html (yearly lists). Read on 2026-12-15.
+- 55 dates from 2020-01-23 to 2026-10-29 in `analysis/ecb_decision_days.csv`. Same terms as the ECB rates above:
+  cite the ECB as the source.
+
 ## Binance public data (used)
 
 - Data: <https://data.binance.vision>, spot daily klines. Documentation: <https://github.com/binance/binance-public-data>
