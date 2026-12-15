@@ -1,3 +1,4 @@
+from contextlib import closing
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
@@ -80,3 +81,25 @@ def test_one_bad_source_fails_the_run_but_keeps_the_good_data(conn, monkeypatch,
 def test_successful_run_exits_with_zero(conn, monkeypatch, test_dsn, tmp_path, fake_session):
     pages = archive_pages("BTCUSDT-1d-2025-06-10.zip", kline_row(date(2025, 6, 10)))
     assert run_cli(monkeypatch, test_dsn, tmp_path, fake_session(pages)) == 0
+
+
+def test_two_loads_starting_together_on_an_empty_database(conn, test_dsn):
+    """Airflow starts the ECB and Binance loads at the same moment; both run prepare() on the same database."""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    def prepare(barrier):
+        with closing(psycopg2.connect(test_dsn)) as own, own:
+            barrier.wait()
+            db.prepare(own, date(2026, 12, 1), date(2026, 12, 31))
+
+    for _ in range(5):  # a race does not show every time
+        with conn:
+            conn.cursor().execute("drop schema public cascade; create schema public")
+        barrier = Barrier(2)
+        with ThreadPoolExecutor(2) as pool:
+            for future in [pool.submit(prepare, barrier) for _ in range(2)]:
+                future.result()  # raises the error of a failed thread
+        with conn, conn.cursor() as cur:
+            cur.execute("select count(*) from dim_instrument")
+            assert cur.fetchone()[0] == len(config.INSTRUMENTS)

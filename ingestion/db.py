@@ -26,9 +26,17 @@ class LoadCounts:
         return self.received - self.inserted - self.updated
 
 
+PREPARE_LOCK = 7_204_611  # any fixed number; only prepare() uses it
+
+
 def prepare(conn: connection, first_day: date, last_day: date) -> None:
-    """Create tables if needed and fill both dimensions."""
+    """Create tables if needed and fill both dimensions.
+
+    Two loads can start at the same moment (Airflow runs ECB and Binance side by side). A lock held until the
+    transaction ends makes the second one wait here, so they do not both create the same table or instrument.
+    """
     with conn.cursor() as cur:
+        cur.execute("select pg_advisory_xact_lock(%s)", (PREPARE_LOCK,))
         cur.execute(SCHEMA_FILE.read_text())
         execute_values(
             cur,
