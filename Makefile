@@ -8,7 +8,7 @@ DBT    := cd dbt && ../.venv-dbt/bin/dbt
 export
 
 .DEFAULT_GOAL := help
-.PHONY: help install up down db-shell backfill ingest dbt-profile dbt-build dbt-freshness detect evaluate daily image docker-daily airflow-up airflow-down practice-up practice-run practice-down test test-unit lint format
+.PHONY: help install up down db-shell backfill ingest dbt-profile dbt-build dbt-freshness detect evaluate study daily image docker-daily airflow-up airflow-down practice-up practice-run practice-down test test-unit lint format
 
 help:  ## Show available targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -46,6 +46,9 @@ detect:  ## Score every day, save the alerts and print a summary
 
 evaluate:  ## Compare the detector with the labels -> docs/EVALUATION.md
 	$(PY) -m detection.evaluate
+
+study:  ## ECB rate-decision study -> docs/ECB_STUDY.md
+	$(PY) -m analysis.ecb_study
 
 daily: ingest dbt-freshness dbt-build detect  ## Everything the daily run does
 

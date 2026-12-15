@@ -116,6 +116,17 @@ or two days out of 50, which can be chance. With equally many alerts (516 each),
 The z-score therefore stays the detector that saves alerts: it works for all 12 instruments, and its scores are easier
 to explain.
 
+
+### ECB rate-decision study
+
+Do markets move more on the days of the ECB's 55 scheduled rate decisions (2020 to 2026)? Method fixed before the
+results; details and every number in [docs/ECB_STUDY.md](docs/ECB_STUDY.md) (`make study`).
+
+- **No measurable difference:** 0 of 17 comparisons (moves of 7 euro rates and 5 crypto pairs, volume of the crypto
+  pairs) are below 5% after correcting for the number of tests. The main one, EUR/USD: 1.06× the ordinary 2-day move.
+- With 55 days, only effects of roughly 1.5× or more could have been found. An association study: it cannot show
+  cause, and it is not trading advice.
+
 ## Limits
 
 - Alerts say that a move was unusual, not why it happened. Most alerts have no label, so it is unknown how many are useful.
