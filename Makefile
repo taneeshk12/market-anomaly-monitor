@@ -8,7 +8,7 @@ DBT    := cd dbt && ../.venv-dbt/bin/dbt
 export
 
 .DEFAULT_GOAL := help
-.PHONY: help install up down db-shell backfill ingest dbt-profile dbt-build dbt-freshness detect evaluate surprises study dashboard daily image docker-daily airflow-up airflow-down practice-up practice-run practice-down test test-unit lint format
+.PHONY: help install up down db-shell backfill ingest dbt-profile dbt-build dbt-freshness detect evaluate surprises hourly study dashboard daily image docker-daily airflow-up airflow-down practice-up practice-run practice-down test test-unit lint format
 
 help:  ## Show available targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -49,6 +49,9 @@ evaluate:  ## Compare the detector with the labels -> docs/EVALUATION.md
 
 surprises:  ## download the ECB's EA-MPD surprise data (checked by SHA-256) to data/external/
 	$(PY) -m analysis.ea_mpd
+
+hourly:  ## download Binance hourly klines (checksum-verified) for the ECB study to data/raw/binance_1h/
+	$(PY) -m analysis.hourly
 
 study:  ## ECB rate-decision study -> docs/ECB_STUDY.md and its charts
 	$(PY) -m analysis.ecb_study

@@ -458,6 +458,44 @@ Surprise: change of the 3-month OIS rate in the ECB's monetary event window (EA-
 | EURUSD | 47 | +0.15 | -0.16 to +0.42 |
 | EURGBP | 47 | +0.43 | +0.17 to +0.64 |
 
+### Exploratory: hourly crypto around the announcement
+
+Binance hourly klines. Each Thursday's range (ln high/low) and turnover (USDT) in the given Frankfurt hours, relative to the median of the 8 previous non-decision Thursdays. Effect: decision-day median against the other Thursdays' median, as a ratio (1.00× = as usual). One family of 10 tests per table.
+
+**13:00 to 16:00 Frankfurt time (announcement and press conference)**
+
+| Instrument | Measure | Decisions | Other Thursdays | Left out | Effect | 95% interval | p | Holm | BH |
+|---|---|---|---|---|---|---|---|---|---|
+| BTCUSDT | range | 55 | 306 | 0 | 1.18× | 0.96× to 1.43× | 0.0154 | 0.1540 | 0.1107 |
+| ETHUSDT | range | 55 | 306 | 0 | 1.12× | 0.94× to 1.42× | 0.0332 | 0.2656 | 0.1107 |
+| BNBUSDT | range | 55 | 306 | 0 | 1.11× | 0.95× to 1.37× | 0.1090 | 0.4850 | 0.1557 |
+| XRPUSDT | range | 55 | 306 | 0 | 1.06× | 0.87× to 1.49× | 0.2210 | 0.5144 | 0.2210 |
+| SOLUSDT | range | 49 | 271 | 1 | 1.08× | 0.93× to 1.31× | 0.1715 | 0.5144 | 0.2144 |
+| BTCUSDT | turnover | 55 | 306 | 0 | 1.14× | 0.98× to 1.43× | 0.0259 | 0.2331 | 0.1107 |
+| ETHUSDT | turnover | 55 | 306 | 0 | 1.16× | 0.93× to 1.36× | 0.0479 | 0.3353 | 0.1197 |
+| BNBUSDT | turnover | 55 | 306 | 0 | 1.18× | 0.92× to 1.59× | 0.0970 | 0.4850 | 0.1557 |
+| XRPUSDT | turnover | 55 | 306 | 0 | 1.16× | 0.80× to 1.43× | 0.0753 | 0.4518 | 0.1506 |
+| SOLUSDT | turnover | 49 | 271 | 1 | 1.08× | 0.85× to 1.36× | 0.2034 | 0.5144 | 0.2210 |
+
+0 of 10 are below 5% after the Holm correction.
+
+**Placebo: 09:00 to 12:00 Frankfurt time, same days (before any announcement)**
+
+| Instrument | Measure | Decisions | Other Thursdays | Left out | Effect | 95% interval | p | Holm | BH |
+|---|---|---|---|---|---|---|---|---|---|
+| BTCUSDT | range | 55 | 306 | 0 | 0.94× | 0.83× to 1.07× | 0.8756 | 1.0000 | 0.8756 |
+| ETHUSDT | range | 55 | 306 | 0 | 0.97× | 0.84× to 1.18× | 0.6483 | 1.0000 | 0.8756 |
+| BNBUSDT | range | 55 | 306 | 0 | 0.94× | 0.85× to 1.28× | 0.7496 | 1.0000 | 0.8756 |
+| XRPUSDT | range | 55 | 306 | 0 | 1.10× | 0.74× to 1.35× | 0.1659 | 1.0000 | 0.8756 |
+| SOLUSDT | range | 49 | 271 | 1 | 1.00× | 0.89× to 1.23× | 0.4869 | 1.0000 | 0.8756 |
+| BTCUSDT | turnover | 55 | 306 | 0 | 0.99× | 0.77× to 1.31× | 0.5407 | 1.0000 | 0.8756 |
+| ETHUSDT | turnover | 55 | 306 | 0 | 0.93× | 0.77× to 1.21× | 0.7615 | 1.0000 | 0.8756 |
+| BNBUSDT | turnover | 55 | 306 | 0 | 1.02× | 0.82× to 1.38× | 0.4257 | 1.0000 | 0.8756 |
+| XRPUSDT | turnover | 55 | 306 | 0 | 0.92× | 0.70× to 1.29× | 0.7881 | 1.0000 | 0.8756 |
+| SOLUSDT | turnover | 49 | 271 | 1 | 1.05× | 0.90× to 1.40× | 0.3539 | 1.0000 | 0.8756 |
+
+0 of 10 below 5% after Holm.
+
 ## Discussion (written after the results)
 
 **No difference was found.** None of the 17 comparisons is below 5% after the correction, the main one (EUR/USD)
@@ -552,3 +590,24 @@ clearest argument for Stage 5 (hourly data).
 **Limits.** 47 decisions; 8 recent ones have no EA-MPD data yet. The Fed control is one control, applied by
 leaving days out, and US CPI releases could not be included (see the method). Association, not cause: the surprise is
 measured within minutes of the announcement, but our moves span two days.
+
+### Stage 5: hourly crypto around the announcement (written after its results, 2026-12-16)
+
+**No result passes the correction: 0 of 10.** In the hours of the announcement and press conference (13:00 to 16:00
+Frankfurt time), crypto range and turnover were not significantly higher than on other Thursdays. The lowest is
+BTC/USDT range, 1.18× (interval 0.96× to 1.43×, p 0.015, Holm 0.15).
+
+**The pattern is consistent, but that is weaker evidence than it looks.** All 10 effects lie above 1 (1.06× to
+1.18×), while the same days' morning hours, the placebo, lie around 1 (0.92× to 1.10×, 0 of 10, all Holm 1.00). The
+five coins move together, so 10 upward effects are not 10 independent signs; they are closer to one or two. A pooled
+test was not fixed in advance and is not computed here.
+
+**Daily data may hide what the hours show.** In the daily analysis, crypto moved slightly *less* on decision days
+(0.88× to 0.99×). A small rise in the announcement hours inside a quiet day would explain both, but that is an
+interpretation, not a tested result. It fits Stage 4: the reaction, if any, sits in a few hours, and a full day
+dilutes it.
+
+**Limits.** Crypto only (no licensed free hourly FX data). The window also holds the 14:30 US data releases, which
+fall on ordinary Thursdays too, so they raise both groups rather than biasing one. One window and one set of hours,
+fixed in advance; no other hours were tried. Next test, to be fixed in advance: one pooled crypto measure (for
+example the median abnormal range of the five coins) in the same window, on decisions after November 2026.

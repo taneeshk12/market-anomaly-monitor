@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import psycopg2
 
-from analysis import bootstrap, ea_mpd, matched, surprise
+from analysis import bootstrap, ea_mpd, hourly, matched, surprise
 from analysis.event_windows import EXPLORATORY, ordinary_days, window_moves
 from analysis.multiple_testing import benjamini_hochberg, holm
 from ingestion.config import ROOT, db_params
@@ -373,6 +373,95 @@ def surprise_section(main, check, no_fed, n_fed, checks, classes) -> list[str]:
     ]
 
 
+@dataclass
+class HourlyRow:
+    symbol: str
+    measure: str  # "range" or "turnover"
+    n_events: int
+    n_other: int
+    left_out: int  # decisions without a complete window or history
+    effect: float  # ratio: exp(decision median - other median) of the abnormal log values
+    effect_interval: tuple[float, float]
+    p: float
+    p_holm: float = 1.0
+    p_bh: float = 1.0
+
+
+def compare_hourly(bars_by_symbol, decisions: list[date], hours: tuple[int, int], draws: int = DRAWS):
+    """Decision Thursdays against other Thursdays, in the given Frankfurt hours; one family."""
+    rng, boot = np.random.default_rng(SEED), np.random.default_rng(bootstrap.SEED)
+    chosen = set(decisions)
+    rows = []
+    for index, measure in enumerate(("range", "turnover")):
+        for symbol in hourly.SYMBOLS:
+            bars = bars_by_symbol[symbol]
+            days = hourly.thursdays(min(bars).date(), max(bars).date())
+            values = {}
+            for day in days:
+                found = hourly.window(bars, day, hours)
+                if found is not None:
+                    values[day] = found[index]
+            scaled = hourly.abnormal(values, chosen)
+            events = np.array([scaled[d] for d in decisions if d in scaled])
+            covered = [d for d in decisions if min(days) <= d <= max(days)]
+            other = np.array([v for d, v in scaled.items() if d not in chosen])
+            low, high = bootstrap.effect_intervals(events, other, bootstrap.difference, boot, draws)["effect"]
+            rows.append(
+                HourlyRow(
+                    symbol,
+                    measure,
+                    len(events),
+                    len(other),
+                    len(covered) - len(events),
+                    float(np.exp(np.median(events) - np.median(other))),
+                    (float(np.exp(low)), float(np.exp(high))),
+                    reference_p(events, other, rng, draws),
+                )
+            )
+    correct(rows)
+    return rows
+
+
+def hourly_table(rows: list[HourlyRow]) -> list[str]:
+    lines = [
+        "| Instrument | Measure | Decisions | Other Thursdays | Left out | Effect | 95% interval | p | Holm | BH |",
+        "|" + "---|" * 10,
+    ]
+    for r in rows:
+        bold = "**" if r.p_holm < ALPHA else ""
+        low, high = r.effect_interval
+        lines.append(
+            f"| {r.symbol} | {r.measure} | {r.n_events} | {r.n_other} | {r.left_out} | {r.effect:.2f}× "
+            f"| {low:.2f}× to {high:.2f}× | {r.p:.4f} | {bold}{r.p_holm:.4f}{bold} | {r.p_bh:.4f} |"
+        )
+    return lines
+
+
+def hourly_section(event_rows: list[HourlyRow], placebo_rows: list[HourlyRow]) -> list[str]:
+    hits = [r for r in event_rows if r.p_holm < ALPHA]
+    return [
+        "### Exploratory: hourly crypto around the announcement",
+        "",
+        "Binance hourly klines. Each Thursday's range (ln high/low) and turnover (USDT) in the given Frankfurt hours, "
+        f"relative to the median of the {hourly.HISTORY} previous non-decision Thursdays. Effect: decision-day median "
+        "against the other Thursdays' median, as a ratio (1.00× = as usual). One family of 10 tests per table.",
+        "",
+        "**13:00 to 16:00 Frankfurt time (announcement and press conference)**",
+        "",
+        *hourly_table(event_rows),
+        "",
+        f"{len(hits)} of {len(event_rows)} are below {ALPHA:.0%} after the Holm correction"
+        + (": " + ", ".join(f"{r.symbol} {r.measure}" for r in hits) + "." if hits else "."),
+        "",
+        "**Placebo: 09:00 to 12:00 Frankfurt time, same days (before any announcement)**",
+        "",
+        *hourly_table(placebo_rows),
+        "",
+        f"{sum(r.p_holm < ALPHA for r in placebo_rows)} of {len(placebo_rows)} below {ALPHA:.0%} after Holm.",
+        "",
+    ]
+
+
 def read_measures(
     conn,
 ) -> tuple[dict[tuple[str, str], dict[date, float]], dict[str, str], dict[str, list[tuple[date, float]]]]:
@@ -485,6 +574,7 @@ def results_section(
     last: date,
     draws: int = DRAWS,
     surprise_lines: list[str] | None = None,
+    hourly_lines: list[str] | None = None,
 ) -> str:
     significant = [r for r in main if r.p_holm < ALPHA]
     leads = [r for r in windows if r.p_holm < ALPHA]
@@ -549,6 +639,15 @@ def results_section(
                 "",
             ]
         ),
+        *(
+            hourly_lines
+            or [
+                "### Exploratory: hourly crypto around the announcement",
+                "",
+                "Not computed: hourly files missing. Run `make hourly` first.",
+                "",
+            ]
+        ),
     ]
     return "\n".join(lines)
 
@@ -604,6 +703,15 @@ def main(argv: list[str] | None = None) -> None:
         )
     else:
         logger.warning("EA-MPD file missing; surprise analysis skipped (make surprises)")
+    hourly_lines = None
+    if all((hourly.RAW / symbol).exists() for symbol in hourly.SYMBOLS):
+        bars = {symbol: hourly.read(symbol) for symbol in hourly.SYMBOLS}
+        hourly_lines = hourly_section(
+            compare_hourly(bars, decisions, hourly.EVENT_HOURS, args.draws),
+            compare_hourly(bars, decisions, hourly.PLACEBO_HOURS, args.draws),
+        )
+    else:
+        logger.warning("hourly files missing; hourly analysis skipped (make hourly)")
     write_report(
         results_section(
             main_rows,
@@ -616,6 +724,7 @@ def main(argv: list[str] | None = None) -> None:
             max(days),
             args.draws,
             surprise_lines,
+            hourly_lines,
         )
     )
     print(f"{len(decisions)} decision days; wrote {REPORT.relative_to(ROOT)}")

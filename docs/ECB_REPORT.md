@@ -22,6 +22,9 @@ Code: [analysis/](../analysis/). Rerun everything with `make study`.
   checks fixed in advance. EUR/USD shows no relation. A lead, not a finding.
 - **Daily data misses most of the reaction.** The ECB's intraday EUR/USD reaction and our daily EUR/USD move barely
   agree (ρ +0.15), which explains much of the null result.
+- **Hourly crypto (exploratory).** In the announcement hours (13:00 to 16:00 Frankfurt time), crypto range and
+  turnover were 1.06× to 1.18× of other Thursdays for all five coins, while the morning hours were about 1.0×. None of
+  the 10 tests passes the correction, and the coins move together, so this is a consistent lean, not a finding.
 - **The limit is the sample.** 55 decisions can only reveal effects of about 1.5× or more. Smaller effects can exist
   and stay invisible here; daily data also dilutes reactions that fade within hours.
 
@@ -42,6 +45,7 @@ visible in public daily data, without knowing what was expected.
 | Data | Instruments | Period | One observation |
 |---|---|---|---|
 | ECB euro reference rates | EUR/USD, GBP, JPY, CHF, CNY, SEK, PLN | 2020-01-02 to 2026-12-14 | one fixing at about 14:15 CET per TARGET working day |
+| Binance spot, hourly (study only) | same five pairs | November 2019 to November 2026 | high, low, quote volume of one UTC hour |
 | Binance spot, daily | BTC, ETH, BNB, XRP, SOL against USDT | 2020-01-01 (SOL 2020-08-11) to 2026-12-14 | open, high, low, close, volume of one UTC day |
 | ECB decision dates | 55 scheduled decisions | 23 January 2020 to 29 October 2026 | date and press release link |
 | ECB surprise data (EA-MPD), source: ECB | 3-month and 1-month OIS change, EUR/USD and EUR/GBP change | 47 of the 55 decisions (up to 30 October 2025) | change in the announcement window (minutes) |
@@ -154,6 +158,8 @@ All 17 rows: [ECB_STUDY.md](ECB_STUDY.md#results).
 | Surprise size (EA-MPD, 3-month OIS), 47 decisions | 1 of 17 after Holm: EUR/CHF ρ +0.42 (Holm 0.044; 100,000 draws: about 0.031) |
 | Same with the 1-month surprise | 0 of 17; EUR/CHF ρ +0.08 |
 | Same without the 10 decisions next to a Fed announcement | 0 of 17; EUR/CHF ρ +0.45, Holm 0.058 |
+| Hourly crypto, 13:00–16:00 Frankfurt, vs other Thursdays | 0 of 10 after Holm; all effects 1.06× to 1.18× (BTC range 1.18×, p 0.015, Holm 0.15) |
+| Placebo: same days 09:00–12:00 | 0 of 10; effects 0.92× to 1.10× |
 | Our daily move against the ECB's intraday reaction | EUR/USD ρ +0.15 (−0.16 to +0.42); EUR/GBP ρ +0.43 |
 
 ![Effect sizes with 95% intervals, against all ordinary days and against each decision's own recent days](images/ecb/effects.png)
@@ -168,7 +174,8 @@ Saturdays, not ECB effects.
 - **Small sample.** 55 decisions; only effects of about 1.5× or more could have been found.
 - **Surprise measure only for 47 decisions.** The main comparisons mix expected and surprising decisions. The
   surprise analysis (EA-MPD, source: ECB) covers decisions up to October 2025; the 8 later ones have no data yet.
-- **Daily data.** A reaction that fades within hours leaves little trace in a day.
+- **Daily data.** A reaction that fades within hours leaves little trace in a day. Hourly data was used for crypto
+  only; no free hourly FX source with a suitable licence was found.
 - **Different clocks.** FX fixings are at 14:15 CET, crypto days end at midnight UTC; their results cannot be compared
   directly.
 - **Other news.** Thursdays also bring other data (for example US weekly figures), and some decisions were close to US
@@ -200,8 +207,8 @@ below about 1.5× remain possible.
 
 1. **Surprises: done for 47 decisions** (section 11). Next: test EUR/CHF again, fixed in advance, once the ECB
    updates EA-MPD with the decisions after October 2025.
-2. **Intraday crypto data.** Binance publishes hourly prices in the same archive, so 14:00 to 16:00 CET can be compared
-   with the same hours on other Thursdays.
+2. **Intraday crypto: done** (section 11). Next: one pooled crypto measure in the same hours, fixed in advance,
+   tested on decisions after November 2026. Hourly FX would need a licensed source.
 3. **Controls.** Fed decisions are used (section 11); US CPI release dates are still missing.
 4. **New questions, fixed in advance:** whether crypto moves less on decision days (two-sided), and EUR/USD and EUR/GBP
    on decisions after 2026.
