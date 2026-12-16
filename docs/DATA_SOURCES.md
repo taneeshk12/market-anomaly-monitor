@@ -63,5 +63,5 @@ Checked on 2026-12-13 and no longer publicly available:
 - **What:** rate announcement days (last day of each meeting, plus the unscheduled announcements of 3 and 15 March
   2020) from https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm and
   https://www.federalreserve.gov/monetarypolicy/fomchistorical2020.htm, stored in
-  `analysis/fomc_announcement_days.csv`. The notation vote of 22 August 2025 is left out: it was not a rate decision.
+  `analysis/fomc_announcement_days.csv`. The entry of 22 August 2025, listed as a "notation vote" and not as a meeting, is left out.
 - **Not used:** US CPI release dates. The official BLS schedule refused automated access (HTTP 403).
