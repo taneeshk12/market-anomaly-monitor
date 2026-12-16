@@ -66,3 +66,54 @@ def newest_days(conn) -> dict[str, date]:
     with conn.cursor() as cur:
         cur.execute("select asset_class, max(date) from marts.fct_market_daily group by 1")
         return dict(cur.fetchall())
+
+
+# Public snapshot (app/snapshot.py): the same data from files, for the public dashboard without a database.
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    alerts: list[Alert]
+    newest: dict[str, date]
+    prices: dict[str, list[tuple[date, float]]]
+    crypto_values: str  # how crypto prices are given, e.g. "index, first day = 100"
+    created: str
+
+
+def _number(text: str) -> float | None:
+    return float(text) if text not in ("", "None") else None
+
+
+def parse_snapshot(alerts_csv: str, prices_csv: str, meta_json: str) -> Snapshot:
+    import csv
+    import io
+    import json
+
+    alerts = [
+        Alert(
+            date.fromisoformat(r["date"]),
+            r["symbol"],
+            r["asset_class"],
+            _number(r["return_score"]),
+            _number(r["volume_score"]),
+            r["explanation"],
+        )
+        for r in csv.DictReader(io.StringIO(alerts_csv))
+    ]
+    prices: dict[str, list[tuple[date, float]]] = {}
+    for r in csv.DictReader(io.StringIO(prices_csv)):
+        prices.setdefault(r["symbol"], []).append((date.fromisoformat(r["date"]), float(r["value"])))
+    meta = json.loads(meta_json)
+    newest = {k: date.fromisoformat(v) for k, v in meta["newest"].items()}
+    return Snapshot(alerts, newest, prices, meta.get("crypto_values", ""), meta.get("created", ""))
+
+
+def read_snapshot(base_url: str) -> Snapshot:
+    """Download the three snapshot files from base_url (ending in /)."""
+    import urllib.request
+
+    def get(name: str) -> str:
+        with urllib.request.urlopen(base_url + name, timeout=30) as response:  # noqa: S310 - fixed https URL
+            return response.read().decode("utf-8")
+
+    return parse_snapshot(get("alerts.csv"), get("prices.csv"), get("meta.json"))

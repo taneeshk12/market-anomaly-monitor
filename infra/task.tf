@@ -22,7 +22,7 @@ resource "aws_ecr_lifecycle_policy" "main" {
 }
 
 # What the task may do. This role is used by ECS to start the container: download the image, write logs
-# and read the database password. The code itself calls no AWS service, so it has no role of its own.
+# and read the database password. The code's own role (snapshot.tf) may only write the public snapshot.
 
 data "aws_iam_policy_document" "ecs_assume" {
   statement {
@@ -75,6 +75,7 @@ resource "aws_ecs_task_definition" "daily" {
   cpu                      = 512
   memory                   = 1024
   execution_role_arn       = aws_iam_role.execution.arn
+  task_role_arn            = aws_iam_role.task.arn # only writes the public snapshot (snapshot.tf)
 
   runtime_platform {
     operating_system_family = "LINUX"
@@ -91,6 +92,7 @@ resource "aws_ecs_task_definition" "daily" {
       { name = "POSTGRES_DB", value = aws_db_instance.main.db_name },
       { name = "POSTGRES_USER", value = aws_db_instance.main.username },
       { name = "START_DATE", value = var.start_date },
+      { name = "SNAPSHOT_BUCKET", value = aws_s3_bucket.snapshot.bucket },
     ]
     secrets = [
       { name = "POSTGRES_PASSWORD", valueFrom = "${aws_db_instance.main.master_user_secret[0].secret_arn}:password::" },

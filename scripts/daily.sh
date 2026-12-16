@@ -5,14 +5,20 @@ set -eu
 cd "$(dirname "$0")/.."
 DBT="${DBT:-$PWD/.venv-dbt/bin/dbt}"
 
-echo "== 1/4 ingest"
+echo "== 1/5 ingest"
 python -m ingestion "$@"
 cd dbt
-echo "== 2/4 check freshness"
+echo "== 2/5 check freshness"
 "$DBT" --no-use-colors source freshness --profiles-dir . --project-dir .
-echo "== 3/4 build and test models"
+echo "== 3/5 build and test models"
 "$DBT" --no-use-colors build --profiles-dir . --project-dir .
 cd ..
-echo "== 4/4 detect"
+echo "== 4/5 detect"
 python -m detection
+echo "== 5/5 public snapshot"
+if [ -n "${SNAPSHOT_BUCKET:-}" ]; then
+  python -m app.snapshot
+else
+  echo "SNAPSHOT_BUCKET not set: skipped"
+fi
 echo "== done"

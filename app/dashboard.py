@@ -5,6 +5,7 @@ Shows the latest alerts with their explanations, and one instrument's price with
 
 from __future__ import annotations
 
+import os
 import sys
 from datetime import timedelta
 from pathlib import Path
@@ -28,16 +29,42 @@ PERIODS = {"3 months": 91, "1 year": 365, "3 years": 3 * 365, "All": None}
 st.set_page_config(page_title="Market anomaly monitor", layout="wide")
 
 
+def snapshot_url() -> str | None:
+    """Set on the public dashboard: read the daily snapshot files instead of the database."""
+    url = os.environ.get("SNAPSHOT_URL")
+    if not url:
+        try:
+            url = st.secrets.get("SNAPSHOT_URL")
+        except Exception:  # no secrets file: local use
+            url = None
+    return url
+
+
+SNAPSHOT = snapshot_url()
+
+
+@st.cache_data(ttl=600)
+def load_snapshot(url: str) -> data.Snapshot:
+    return data.read_snapshot(url)
+
+
 @st.cache_data(ttl=600)
 def load():
+    if SNAPSHOT:
+        snap = load_snapshot(SNAPSHOT)
+        return snap.alerts, snap.newest
     with data.connect() as conn:
         return data.alerts(conn), data.newest_days(conn)
 
 
 @st.cache_data(ttl=600)
 def load_prices(symbol: str) -> pd.DataFrame:
-    with data.connect() as conn:
-        return pd.DataFrame(data.prices(conn, symbol), columns=["date", "price"])
+    if SNAPSHOT:
+        series = load_snapshot(SNAPSHOT).prices.get(symbol, [])
+    else:
+        with data.connect() as conn:
+            series = data.prices(conn, symbol)
+    return pd.DataFrame(series, columns=["date", "price"])
 
 
 alerts, newest = load()
@@ -82,7 +109,13 @@ if days:
     prices = prices[prices["date"] > prices["date"].max() - timedelta(days=days)]
 marked = table[(table["instrument"] == symbol) & table["date"].isin(prices["date"])].merge(prices, on="date")
 
-st.subheader(f"{symbol}: {'reference rate' if symbol.startswith('EUR') else 'daily close'} and alert days")
+if symbol.startswith("EUR"):
+    shown = "ECB reference rate"
+elif SNAPSHOT:
+    shown = "daily close as an index (first day = 100)"
+else:
+    shown = "daily close"
+st.subheader(f"{symbol}: {shown} and alert days")
 x = alt.X("date:T", title=None, axis=alt.Axis(format="%b %Y", tickCount="month", labelOverlap=True))
 y = alt.Y("price:Q", title=None, scale=alt.Scale(zero=False))
 hover = alt.selection_point(fields=["date"], nearest=True, on="pointerover", empty=False, clear="pointerout")
@@ -145,3 +178,9 @@ st.caption(
     "calculations by this project. The detector was compared with a small, self-made list of events: "
     "docs/EVALUATION.md. ECB rate-decision study: docs/ECB_STUDY.md."
 )
+if SNAPSHOT:
+    st.caption(
+        f"Public snapshot, made {load_snapshot(SNAPSHOT).created} UTC by the daily job on AWS. Crypto prices are shown "
+        "as an index and left out of the alert texts, because Binance data may not be republished as such. "
+        "Code: github.com/taneeshk12/market-anomaly-monitor"
+    )

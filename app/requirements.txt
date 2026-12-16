@@ -1,0 +1,8 @@
+# For the public dashboard on Streamlit Community Cloud (it reads this file next to app/dashboard.py).
+# The app imports detection/ and ingestion/ for a few constants, hence the database and settings packages.
+streamlit>=1.68,<2.0
+altair>=6.0,<7.0
+psycopg2-binary>=2.9,<3.0
+python-dotenv>=1.0,<2.0
+numpy>=1.26,<3.0
+requests>=2.31,<3.0

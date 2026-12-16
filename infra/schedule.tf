@@ -36,7 +36,7 @@ data "aws_iam_policy_document" "start_task" {
   }
   statement {
     actions   = ["iam:PassRole"]
-    resources = [aws_iam_role.execution.arn]
+    resources = [aws_iam_role.execution.arn, aws_iam_role.task.arn]
   }
 }
 

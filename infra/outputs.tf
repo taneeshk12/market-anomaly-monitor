@@ -34,3 +34,8 @@ output "deploy_role_arn" {
   description = "Set as the variable AWS_DEPLOY_ROLE_ARN of the GitHub environment \"aws\""
   value       = aws_iam_role.deploy.arn
 }
+
+output "snapshot_url" {
+  description = "Public folder of the dashboard snapshot: set as SNAPSHOT_URL on Streamlit Community Cloud."
+  value       = "https://${aws_s3_bucket.snapshot.bucket_regional_domain_name}/snapshot/"
+}

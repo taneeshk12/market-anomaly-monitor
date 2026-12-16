@@ -2,3 +2,5 @@ psycopg2-binary>=2.9,<3.0
 python-dotenv>=1.0,<2.0
 requests>=2.31,<3.0
 numpy>=1.26,<3.0
+# Uploads the public dashboard snapshot to S3 (app/snapshot.py).
+boto3>=1.35,<2.0

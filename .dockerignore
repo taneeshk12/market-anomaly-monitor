@@ -4,6 +4,9 @@
 !requirements-dbt.txt
 !ingestion/
 !detection/
+!app/__init__.py
+!app/data.py
+!app/snapshot.py
 !sql/
 !dbt/
 !scripts/daily.sh
