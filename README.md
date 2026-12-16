@@ -103,6 +103,11 @@ reaches the detector. On an empty database, the first run needs the full history
 
 ## Baseline detector
 
+How the detection and evaluation layer was built, one box per commit. Labels and the second detector's limit were
+committed before any scoring ([source of the diagram](docs/images/detection-architecture.mmd)):
+
+![Detection and evaluation: scores, z-score and alerts; labels; evaluation; Mahalanobis detector; comparison](docs/images/detection-architecture.png)
+
 Each day's log return and log volume are compared with the 60 observations before it, using the median and the
 median absolute deviation. A score beyond ±3.5 raises an alert. The limit is a common rule of thumb, fixed before
 looking at any labelled events. Each alert is explained from a template that only quotes the data, for example:

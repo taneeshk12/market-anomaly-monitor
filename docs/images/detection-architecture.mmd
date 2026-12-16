@@ -1,0 +1,37 @@
+flowchart LR
+    MART[("marts.fct_market_daily<br/>(from week 1)")]
+
+    subgraph C4["④ 47ee479 · Save alerts with explanations, built on ② and ③"]
+        SC["scores.py (from ③)<br/>each day vs the 60 days before"]
+        BL["baseline.py (from ②)<br/>robust z-score<br/>median and MAD"]
+        AL["alerts.py<br/>|score| > 3.5 and<br/>explanation from a template"]
+    end
+    FA[("fact_alert<br/>753 alerts")]
+
+    subgraph C5["⑤ 9c33197 · Labels, fixed before scoring"]
+        EV["events.csv<br/>24 drafted events"]
+        OD["ordinary_days.csv<br/>120 random days, seed fixed"]
+    end
+
+    subgraph C6["⑥ e4fb15d · Evaluation"]
+        E1["evaluate.py<br/>recall, false alerts,<br/>Wilson intervals"]
+    end
+
+    subgraph C7["⑦ 2128e5c · Second detector, limit fixed before scoring"]
+        MH["mahalanobis.py<br/>move + range + volume together<br/>crypto only, limit 4.23"]
+    end
+
+    subgraph C8["⑧ 91c4b12 · Comparison"]
+        E2["evaluate.py<br/>same labels and<br/>same number of alerts"]
+    end
+
+    DOC["docs/EVALUATION.md<br/>17 of 24 events · 6 of 120 ordinary days<br/>crypto: 8 of 10 for both detectors"]
+
+    MART --> SC --> BL --> AL --> FA
+    SC --> MH
+    EV --> E1
+    OD --> E1
+    BL --> E1
+    E1 --> E2
+    MH --> E2
+    E2 --> DOC
