@@ -65,3 +65,9 @@ Checked on 2026-12-13 and no longer publicly available:
   https://www.federalreserve.gov/monetarypolicy/fomchistorical2020.htm, stored in
   `analysis/fomc_announcement_days.csv`. The entry of 22 August 2025, listed as a "notation vote" and not as a meeting, is left out.
 - **Not used:** US CPI release dates. The official BLS schedule refused automated access (HTTP 403).
+
+## Binance hourly klines, used by the ECB study only
+
+- **What:** monthly `1h` spot kline files for the five pairs, November 2019 to November 2026, from the same archive
+  and under the same terms as the daily files (https://data.binance.vision), each checked against its published
+  SHA-256. `make hourly` downloads them to `data/raw/binance_1h/` (git-ignored); nothing is loaded into the warehouse.
