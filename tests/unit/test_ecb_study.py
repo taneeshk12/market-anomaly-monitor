@@ -63,3 +63,24 @@ def test_report_keeps_method_and_discussion(tmp_path):
     report.write_text("# Study\n\nmethod\n\n## Results\n\nold\n\n## Discussion\n\nmine\n")
     s.write_report("## Results\n\nnew\n", report)
     assert report.read_text() == "# Study\n\nmethod\n\n## Results\n\nnew\n\n## Discussion\n\nmine\n"
+
+
+def test_fed_announcement_on_the_day_or_the_day_before_counts(tmp_path):
+    from datetime import date
+
+    path = tmp_path / "fomc.csv"
+    path.write_text("date,source\n2023-02-01,x\n2023-03-22,x\n")
+    decisions = [date(2023, 2, 2), date(2023, 3, 16), date(2023, 3, 22)]
+    assert s.fomc_overlaps(decisions, path) == {date(2023, 2, 2), date(2023, 3, 22)}
+
+
+def test_surprise_comparison_uses_only_covered_decisions():
+    from datetime import date, timedelta
+
+    days = [date(2021, 1, 7) + timedelta(weeks=i) for i in range(12)]
+    measures = {("EURUSD", "move"): {d: float(i) for i, d in enumerate(days)}}
+    surprises = {d: {"OIS_3M": -float(i)} for i, d in enumerate(days[:10])}  # |surprise| rises with the move
+    (row,) = s.compare_surprise(measures, days, surprises, "OIS_3M", draws=500)
+    assert row.n == 10
+    assert row.rho == pytest.approx(1.0)
+    assert row.p < 0.01

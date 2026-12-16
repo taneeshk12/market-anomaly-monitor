@@ -46,3 +46,22 @@ Checked on 2026-12-13 and no longer publicly available:
 - The documentation repository `github.com/Deutsche-Boerse/dbg-pds` returns 404.
 - The S3 buckets `deutsche-boerse-xetra-pds` and `deutsche-boerse-eurex-pds` refuse anonymous access (HTTP 403),
   both for listing and for a sample file from 2018.
+
+## ECB surprise data (EA-MPD), used by the ECB study only
+
+- **What:** Euro Area Monetary Policy Event-Study Database, https://www.ecb.europa.eu/pub/pdf/annex/Dataset_EA-MPD.xlsx,
+  version of 4 November 2025 (SHA-256 `f417fb861a305e3cbb871a7571c4899ba6bca003d9e087024d2f3f0744426cef`).
+- **Citation:** Altavilla, C., Brugnolini, L., Gürkaynak, R. S., Motto, R. and Ragusa, G. (2019), "Measuring Euro
+  Area Monetary Policy", *Journal of Monetary Economics* 108, 162–179. Source: European Central Bank.
+- **Terms:** the ECB website's copyright notice (https://www.ecb.europa.eu/services/disclaimer/html/index.en.html)
+  allows free use if the information appears accurately, the ECB is cited as the source, and any modification is
+  stated. We take absolute values and ranks of the published changes.
+- **Not redistributed:** `make surprises` downloads it to `data/external/` (git-ignored) and refuses another version.
+
+## Federal Reserve FOMC dates, used by the ECB study only
+
+- **What:** rate announcement days (last day of each meeting, plus the unscheduled announcements of 3 and 15 March
+  2020) from https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm and
+  https://www.federalreserve.gov/monetarypolicy/fomchistorical2020.htm, stored in
+  `analysis/fomc_announcement_days.csv`. The notation vote of 22 August 2025 is left out: it was not a rate decision.
+- **Not used:** US CPI release dates. The official BLS schedule refused automated access (HTTP 403).

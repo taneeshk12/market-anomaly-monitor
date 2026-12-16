@@ -17,6 +17,11 @@ Code: [analysis/](../analysis/). Rerun everything with `make study`.
 - **The main expectation leans the right way, but not enough.** EUR/USD, named in advance as the main test, moves
   1.06× usual against all ordinary days and 1.24× against its own recent days (p 0.013 before and 0.23 after
   correction). The 95% intervals, 0.72× to 1.34× and 0.81× to 1.45×, include "no difference".
+- **Surprise size (exploratory, 47 decisions).** Using the ECB's own surprise data (EA-MPD), bigger interest-rate
+  surprises went with bigger EUR/CHF moves (ρ +0.42, 1 of 17 tests after correction), but the result fails both
+  checks fixed in advance. EUR/USD shows no relation. A lead, not a finding.
+- **Daily data misses most of the reaction.** The ECB's intraday EUR/USD reaction and our daily EUR/USD move barely
+  agree (ρ +0.15), which explains much of the null result.
 - **The limit is the sample.** 55 decisions can only reveal effects of about 1.5× or more. Smaller effects can exist
   and stay invisible here; daily data also dilutes reactions that fade within hours.
 
@@ -39,8 +44,12 @@ visible in public daily data, without knowing what was expected.
 | ECB euro reference rates | EUR/USD, GBP, JPY, CHF, CNY, SEK, PLN | 2020-01-02 to 2026-12-14 | one fixing at about 14:15 CET per TARGET working day |
 | Binance spot, daily | BTC, ETH, BNB, XRP, SOL against USDT | 2020-01-01 (SOL 2020-08-11) to 2026-12-14 | open, high, low, close, volume of one UTC day |
 | ECB decision dates | 55 scheduled decisions | 23 January 2020 to 29 October 2026 | date and press release link |
+| ECB surprise data (EA-MPD), source: ECB | 3-month and 1-month OIS change, EUR/USD and EUR/GBP change | 47 of the 55 decisions (up to 30 October 2025) | change in the announcement window (minutes) |
+| Federal Reserve FOMC calendars | rate announcement dates | 2020 to 2026 | date |
 
-Sources and licences: [DATA_SOURCES.md](DATA_SOURCES.md). ECB rates are reference rates for information, not trading
+Sources and licences: [DATA_SOURCES.md](DATA_SOURCES.md). EA-MPD: Altavilla, Brugnolini, Gürkaynak, Motto and Ragusa
+(2019), "Measuring Euro Area Monetary Policy", *Journal of Monetary Economics* 108; we use absolute values and ranks
+of its published changes. ECB rates are reference rates for information, not trading
 prices. The loading pipeline checks the data before it is stored: the ECB days are compared with an independently
 calculated TARGET calendar, Binance files with their published checksums, and prices must be positive with
 high ≥ low.
@@ -142,6 +151,10 @@ All 17 rows: [ECB_STUDY.md](ECB_STUDY.md#results).
 | Benjamini–Hochberg instead of Holm | nothing below 5% in any family |
 | 100,000 instead of 10,000 draws | p-values change by at most 0.015 |
 | Block bootstrap for ordinary days | intervals 1.3 to 2.0 times wider than with independent days |
+| Surprise size (EA-MPD, 3-month OIS), 47 decisions | 1 of 17 after Holm: EUR/CHF ρ +0.42 (Holm 0.044; 100,000 draws: about 0.031) |
+| Same with the 1-month surprise | 0 of 17; EUR/CHF ρ +0.08 |
+| Same without the 10 decisions next to a Fed announcement | 0 of 17; EUR/CHF ρ +0.45, Holm 0.058 |
+| Our daily move against the ECB's intraday reaction | EUR/USD ρ +0.15 (−0.16 to +0.42); EUR/GBP ρ +0.43 |
 
 ![Effect sizes with 95% intervals, against all ordinary days and against each decision's own recent days](images/ecb/effects.png)
 
@@ -153,13 +166,15 @@ Saturdays, not ECB effects.
 ## 12. Limitations
 
 - **Small sample.** 55 decisions; only effects of about 1.5× or more could have been found.
-- **No surprise measure.** An expected decision should not move prices. Without market expectations, expected and
-  surprising decisions are mixed, which dilutes any effect.
+- **Surprise measure only for 47 decisions.** The main comparisons mix expected and surprising decisions. The
+  surprise analysis (EA-MPD, source: ECB) covers decisions up to October 2025; the 8 later ones have no data yet.
 - **Daily data.** A reaction that fades within hours leaves little trace in a day.
 - **Different clocks.** FX fixings are at 14:15 CET, crypto days end at midnight UTC; their results cannot be compared
   directly.
 - **Other news.** Thursdays also bring other data (for example US weekly figures), and some decisions were close to US
-  Federal Reserve decisions. Nothing here removes them.
+  Federal Reserve decisions. Fed decisions are handled in the surprise analysis only, by leaving out the 10 covered
+  decisions next to one; US CPI release dates could not be obtained from the official source (automated access
+  refused), so they are not controlled.
 - **Dependent instruments.** The 7 FX rates share the euro, and the crypto pairs move together, so their tests are not
   independent.
 - **One period, one exchange.** 2020 to 2026, crypto from Binance only, instruments chosen by hand.
@@ -183,12 +198,10 @@ below about 1.5× remain possible.
 
 ## 15. Future research
 
-1. **Surprises instead of dates.** The Euro Area Monetary Policy Event-Study Database (Altavilla et al., 2019) measures
-   interest-rate and EUR/USD changes in the minutes around each announcement. Its availability and licence still have
-   to be checked.
+1. **Surprises: done for 47 decisions** (section 11). Next: test EUR/CHF again, fixed in advance, once the ECB
+   updates EA-MPD with the decisions after October 2025.
 2. **Intraday crypto data.** Binance publishes hourly prices in the same archive, so 14:00 to 16:00 CET can be compared
    with the same hours on other Thursdays.
-3. **Controls.** Federal Reserve decision dates and US CPI releases as at most one or two controls, as there are only
-   55 events.
+3. **Controls.** Fed decisions are used (section 11); US CPI release dates are still missing.
 4. **New questions, fixed in advance:** whether crypto moves less on decision days (two-sided), and EUR/USD and EUR/GBP
    on decisions after 2026.

@@ -339,6 +339,83 @@ Interval of the median on ordinary days (all ordinary days, main analysis). Bloc
 | SOLUSDT | volume | 13 | -0.060 to -0.014 | -0.080 to +0.009 | 1.93 |
 | XRPUSDT | volume | 13 | -0.064 to -0.005 | -0.083 to +0.016 | 1.66 |
 
+### Exploratory: surprise size and move size (EA-MPD)
+
+Surprise: change of the 3-month OIS rate in the ECB's monetary event window (EA-MPD, source: ECB; we use its absolute value and ranks). Spearman ρ between |surprise| and the decision-day value; one-sided permutation p; interval resamples whole decisions. Decisions without EA-MPD data are left out.
+
+| Instrument | Class | Measure | Decisions | Spearman ρ | 95% interval | p | Holm | BH |
+|---|---|---|---|---|---|---|---|---|
+| BNBUSDT | crypto | move | 47 | -0.18 | -0.49 to +0.16 | 0.8879 | 1.0000 | 0.9893 |
+| BTCUSDT | crypto | move | 47 | -0.22 | -0.52 to +0.10 | 0.9345 | 1.0000 | 0.9893 |
+| ETHUSDT | crypto | move | 47 | -0.13 | -0.44 to +0.20 | 0.8058 | 1.0000 | 0.9893 |
+| EURCHF | fx | move | 47 | +0.42 | +0.12 to +0.67 | 0.0026 | **0.0442** | 0.0442 |
+| EURCNY | fx | move | 47 | +0.04 | -0.27 to +0.33 | 0.3895 | 1.0000 | 0.8546 |
+| EURGBP | fx | move | 47 | +0.02 | -0.27 to +0.31 | 0.4525 | 1.0000 | 0.8546 |
+| EURJPY | fx | move | 47 | +0.29 | -0.00 to +0.54 | 0.0243 | 0.3888 | 0.2065 |
+| EURPLN | fx | move | 47 | +0.07 | -0.24 to +0.36 | 0.3283 | 1.0000 | 0.8546 |
+| EURSEK | fx | move | 47 | +0.14 | -0.18 to +0.44 | 0.1671 | 1.0000 | 0.7101 |
+| EURUSD | fx | move | 47 | +0.19 | -0.12 to +0.45 | 0.1076 | 1.0000 | 0.6097 |
+| SOLUSDT | crypto | move | 42 | -0.18 | -0.45 to +0.12 | 0.8781 | 1.0000 | 0.9893 |
+| XRPUSDT | crypto | move | 47 | -0.34 | -0.59 to -0.05 | 0.9893 | 1.0000 | 0.9893 |
+| BNBUSDT | crypto | volume | 46 | +0.04 | -0.28 to +0.34 | 0.4051 | 1.0000 | 0.8546 |
+| BTCUSDT | crypto | volume | 46 | +0.02 | -0.29 to +0.33 | 0.4281 | 1.0000 | 0.8546 |
+| ETHUSDT | crypto | volume | 46 | -0.12 | -0.41 to +0.18 | 0.7765 | 1.0000 | 0.9893 |
+| SOLUSDT | crypto | volume | 42 | -0.02 | -0.32 to +0.26 | 0.5521 | 1.0000 | 0.9094 |
+| XRPUSDT | crypto | volume | 46 | -0.03 | -0.34 to +0.27 | 0.5884 | 1.0000 | 0.9094 |
+
+1 of 17 are below 5% after the Holm correction: EURCHF move.
+
+**Check: 1-month OIS instead of 3-month** — 0 of 17 below 5% after Holm.
+
+| Instrument | Class | Measure | Decisions | Spearman ρ | 95% interval | p | Holm | BH |
+|---|---|---|---|---|---|---|---|---|
+| BNBUSDT | crypto | move | 47 | +0.03 | -0.29 to +0.34 | 0.4274 | 1.0000 | 0.5189 |
+| BTCUSDT | crypto | move | 47 | +0.03 | -0.26 to +0.33 | 0.4067 | 1.0000 | 0.5189 |
+| ETHUSDT | crypto | move | 47 | +0.08 | -0.25 to +0.39 | 0.3079 | 1.0000 | 0.5189 |
+| EURCHF | fx | move | 47 | +0.08 | -0.22 to +0.35 | 0.3052 | 1.0000 | 0.5189 |
+| EURCNY | fx | move | 47 | +0.13 | -0.17 to +0.41 | 0.1854 | 1.0000 | 0.4502 |
+| EURGBP | fx | move | 47 | +0.25 | -0.05 to +0.51 | 0.0482 | 0.8193 | 0.3183 |
+| EURJPY | fx | move | 47 | +0.15 | -0.14 to +0.41 | 0.1624 | 1.0000 | 0.4502 |
+| EURPLN | fx | move | 47 | +0.03 | -0.30 to +0.34 | 0.4236 | 1.0000 | 0.5189 |
+| EURSEK | fx | move | 47 | +0.06 | -0.23 to +0.35 | 0.3413 | 1.0000 | 0.5189 |
+| EURUSD | fx | move | 47 | +0.19 | -0.10 to +0.46 | 0.1056 | 1.0000 | 0.3590 |
+| SOLUSDT | crypto | move | 42 | -0.09 | -0.37 to +0.22 | 0.7095 | 1.0000 | 0.7539 |
+| XRPUSDT | crypto | move | 47 | -0.11 | -0.40 to +0.18 | 0.7703 | 1.0000 | 0.7703 |
+| BNBUSDT | crypto | volume | 46 | +0.22 | -0.08 to +0.48 | 0.0749 | 1.0000 | 0.3183 |
+| BTCUSDT | crypto | volume | 46 | +0.24 | -0.07 to +0.50 | 0.0597 | 0.8954 | 0.3183 |
+| ETHUSDT | crypto | volume | 46 | +0.25 | -0.04 to +0.50 | 0.0487 | 0.8193 | 0.3183 |
+| SOLUSDT | crypto | volume | 42 | +0.11 | -0.20 to +0.38 | 0.2430 | 1.0000 | 0.5163 |
+| XRPUSDT | crypto | volume | 46 | -0.08 | -0.37 to +0.22 | 0.7021 | 1.0000 | 0.7539 |
+
+**Control: without the 10 decisions with a Fed announcement on their day or the day before** — 0 of 17 below 5% after Holm.
+
+| Instrument | Class | Measure | Decisions | Spearman ρ | 95% interval | p | Holm | BH |
+|---|---|---|---|---|---|---|---|---|
+| BNBUSDT | crypto | move | 37 | -0.16 | -0.52 to +0.21 | 0.8301 | 1.0000 | 0.9800 |
+| BTCUSDT | crypto | move | 37 | -0.24 | -0.58 to +0.15 | 0.9223 | 1.0000 | 0.9800 |
+| ETHUSDT | crypto | move | 37 | -0.21 | -0.57 to +0.17 | 0.8924 | 1.0000 | 0.9800 |
+| EURCHF | fx | move | 37 | +0.45 | +0.12 to +0.72 | 0.0034 | 0.0578 | 0.0578 |
+| EURCNY | fx | move | 37 | +0.10 | -0.26 to +0.42 | 0.2887 | 1.0000 | 0.8190 |
+| EURGBP | fx | move | 37 | -0.11 | -0.42 to +0.23 | 0.7384 | 1.0000 | 0.9800 |
+| EURJPY | fx | move | 37 | +0.20 | -0.14 to +0.49 | 0.1175 | 1.0000 | 0.6658 |
+| EURPLN | fx | move | 37 | +0.10 | -0.26 to +0.43 | 0.2891 | 1.0000 | 0.8190 |
+| EURSEK | fx | move | 37 | +0.01 | -0.34 to +0.36 | 0.4743 | 1.0000 | 0.8958 |
+| EURUSD | fx | move | 37 | +0.23 | -0.12 to +0.54 | 0.0829 | 1.0000 | 0.6658 |
+| SOLUSDT | crypto | move | 33 | -0.19 | -0.51 to +0.18 | 0.8577 | 1.0000 | 0.9800 |
+| XRPUSDT | crypto | move | 37 | -0.40 | -0.67 to -0.06 | 0.9938 | 1.0000 | 0.9938 |
+| BNBUSDT | crypto | volume | 36 | +0.10 | -0.26 to +0.43 | 0.2636 | 1.0000 | 0.8190 |
+| BTCUSDT | crypto | volume | 36 | +0.02 | -0.37 to +0.39 | 0.4463 | 1.0000 | 0.8958 |
+| ETHUSDT | crypto | volume | 36 | -0.12 | -0.46 to +0.23 | 0.7647 | 1.0000 | 0.9800 |
+| SOLUSDT | crypto | volume | 33 | +0.06 | -0.28 to +0.36 | 0.3706 | 1.0000 | 0.8958 |
+| XRPUSDT | crypto | volume | 36 | -0.06 | -0.40 to +0.28 | 0.6397 | 1.0000 | 0.9800 |
+
+**Check of our measure:** Spearman ρ between EA-MPD's intraday change (event window, absolute) and our daily move of the same pair on the same decision days.
+
+| Pair | Decisions | Spearman ρ | 95% interval |
+|---|---|---|---|
+| EURUSD | 47 | +0.15 | -0.16 to +0.42 |
+| EURGBP | 47 | +0.43 | +0.17 to +0.64 |
+
 ## Discussion (written after the results)
 
 **No difference was found.** None of the 17 comparisons is below 5% after the correction, the main one (EUR/USD)
@@ -408,3 +485,28 @@ errors among 17 values are expected. No conclusion changes.
 days they are 1.3 to 2.0 times wider (moves 1.28 to 1.72, crypto volume 1.61 to 2.00), so calm and turbulent stretches
 do matter. The effect intervals in the main tables are still dominated by the 55 decision days, and the matched
 comparison avoids the issue by resampling whole decisions.
+
+### Stage 4: surprise size and move size (written after its results, 2026-12-16)
+
+**One exploratory result passes the correction: EUR/CHF.** On the 47 covered decisions, bigger 3-month OIS surprises
+went with bigger 2-day EUR/CHF moves (Spearman ρ +0.42, interval +0.12 to +0.67, Holm 0.044). A check with 100,000
+draws, added after the result, gives p 0.0018 and Holm about 0.031, so the number is not a Monte Carlo accident.
+
+**It is fragile, and it is a lead, not a finding.** With the 1-month surprise, the pre-registered check, EUR/CHF
+drops to ρ +0.08. Without the 10 decisions that had a Fed announcement nearby, ρ stays at +0.45 but Holm becomes
+0.058. One pass out of 17 tests, which then fails both checks, is what chance plus a real but small relation could
+both produce. A possible reason, not tested: the Swiss franc reacts to euro rate expectations because the Swiss
+National Bank watches the EUR/CHF rate closely.
+
+**EUR/USD shows no relation** (ρ +0.19, Holm 1.00). **Crypto shows none, and leans the other way** (for example
+XRP ρ −0.34); the test was one-sided, so this is not tested.
+
+**The most useful result is the check of our measure.** For EUR/USD, the ECB's own intraday reaction in the event
+window and our daily fixing-to-fixing move hardly agree (ρ +0.15, interval −0.16 to +0.42). For EUR/GBP they agree
+better (ρ +0.43). So most of what our daily EUR/USD window records is not the reaction to the ECB but other news of
+those two days. This is a likely reason why all daily-data comparisons above found nothing for EUR/USD, and the
+clearest argument for Stage 5 (hourly data).
+
+**Limits.** 47 decisions; 8 recent ones have no EA-MPD data yet. The Fed control is one control, applied by
+leaving days out, and US CPI releases could not be included (see the method). Association, not cause: the surprise is
+measured within minutes of the announcement, but our moves span two days.

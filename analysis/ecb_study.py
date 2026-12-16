@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import psycopg2
 
-from analysis import bootstrap, matched
+from analysis import bootstrap, ea_mpd, matched, surprise
 from analysis.event_windows import EXPLORATORY, ordinary_days, window_moves
 from analysis.multiple_testing import benjamini_hochberg, holm
 from ingestion.config import ROOT, db_params
@@ -36,6 +36,9 @@ DRAWS = 10_000
 SEED = 20261215
 ALPHA = 0.05
 MAIN = "EURUSD"
+FOMC = ROOT / "analysis" / "fomc_announcement_days.csv"
+SURPRISE = "OIS_3M"  # decides
+SURPRISE_CHECK = "OIS_1M"  # reported
 
 
 def read_decision_days(path: Path = DECISIONS) -> list[date]:
@@ -260,6 +263,116 @@ def block_check(measures: dict[tuple[str, str], dict[date, float]], decisions: l
 # Data and report
 
 
+@dataclass
+class SurpriseRow:
+    symbol: str
+    measure: str
+    n: int
+    rho: float
+    rho_interval: tuple[float, float]
+    p: float
+    p_holm: float = 1.0
+    p_bh: float = 1.0
+
+
+def fomc_overlaps(decisions: list[date], path: Path = FOMC) -> set[date]:
+    """Decisions with a Fed announcement on their day or the day before (inside the FX window (0, +1))."""
+    with path.open(newline="") as f:
+        fed = {date.fromisoformat(r["date"]) for r in csv.DictReader(f)}
+    return {d for d in decisions if d in fed or d - timedelta(days=1) in fed}
+
+
+def compare_surprise(
+    measures: dict[tuple[str, str], dict[date, float]],
+    decisions: list[date],
+    surprises: dict[date, dict[str, float]],
+    column: str,
+    skip: set[date] = frozenset(),
+    draws: int = DRAWS,
+) -> list[SurpriseRow]:
+    """Spearman rho between |surprise| and each decision-day measure; one family, one-sided."""
+    rng, boot = np.random.default_rng(SEED), np.random.default_rng(bootstrap.SEED)
+    rows = []
+    for (symbol, kind), values in sorted(measures.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        days = [d for d in decisions if d not in skip and d in values and column in surprises.get(d, {})]
+        x = np.array([abs(surprises[d][column]) for d in days])
+        y = np.array([values[d] for d in days])
+        rows.append(
+            SurpriseRow(
+                symbol,
+                kind,
+                len(days),
+                surprise.spearman(x, y),
+                surprise.interval(x, y, boot, draws),
+                surprise.permutation_p(x, y, rng, draws),
+            )
+        )
+    correct(rows)
+    return rows
+
+
+def measure_check(measures, decisions, surprises, draws: int = DRAWS) -> list[tuple[str, int, float, tuple]]:
+    """Does our daily move follow the intraday move EA-MPD measured in the event window?"""
+    boot = np.random.default_rng(bootstrap.SEED)
+    result = []
+    for pair in ("EURUSD", "EURGBP"):
+        ours = measures.get((pair, "move"), {})
+        days = [d for d in decisions if d in ours and pair in surprises.get(d, {})]
+        x = np.array([abs(surprises[d][pair]) for d in days])
+        y = np.array([ours[d] for d in days])
+        result.append((pair, len(days), surprise.spearman(x, y), surprise.interval(x, y, boot, draws)))
+    return result
+
+
+def surprise_table(rows: list[SurpriseRow], classes: dict[str, str]) -> list[str]:
+    lines = [
+        "| Instrument | Class | Measure | Decisions | Spearman ρ | 95% interval | p | Holm | BH |",
+        "|" + "---|" * 9,
+    ]
+    for r in rows:
+        bold = "**" if r.p_holm < ALPHA else ""
+        low, high = r.rho_interval
+        lines.append(
+            f"| {r.symbol} | {classes[r.symbol]} | {r.measure} | {r.n} | {r.rho:+.2f} | {low:+.2f} to {high:+.2f} "
+            f"| {r.p:.4f} | {bold}{r.p_holm:.4f}{bold} | {r.p_bh:.4f} |"
+        )
+    return lines
+
+
+def surprise_section(main, check, no_fed, n_fed, checks, classes) -> list[str]:
+    hits = [r for r in main if r.p_holm < ALPHA]
+    return [
+        "### Exploratory: surprise size and move size (EA-MPD)",
+        "",
+        "Surprise: change of the 3-month OIS rate in the ECB's monetary event window (EA-MPD, source: ECB; we use "
+        "its absolute value and ranks). Spearman ρ between |surprise| and the decision-day value; one-sided "
+        "permutation p; interval resamples whole decisions. Decisions without EA-MPD data are left out.",
+        "",
+        *surprise_table(main, classes),
+        "",
+        f"{len(hits)} of {len(main)} are below {ALPHA:.0%} after the Holm correction"
+        + (": " + ", ".join(f"{r.symbol} {r.measure}" for r in hits) + "." if hits else "."),
+        "",
+        f"**Check: 1-month OIS instead of 3-month** — {sum(r.p_holm < ALPHA for r in check)} of {len(check)} "
+        "below 5% after Holm.",
+        "",
+        *surprise_table(check, classes),
+        "",
+        f"**Control: without the {n_fed} decisions with a Fed announcement on their day or the day before** — "
+        f"{sum(r.p_holm < ALPHA for r in no_fed)} of {len(no_fed)} below 5% after Holm.",
+        "",
+        *surprise_table(no_fed, classes),
+        "",
+        "**Check of our measure:** Spearman ρ between EA-MPD's intraday change (event window, absolute) and our "
+        "daily move of the same pair on the same decision days.",
+        "",
+        "| Pair | Decisions | Spearman ρ | 95% interval |",
+        "|---|---|---|---|",
+        *[f"| {p} | {n} | {rho:+.2f} | {lo:+.2f} to {hi:+.2f} |" for p, n, rho, (lo, hi) in checks],
+        "",
+    ]
+
+
 def read_measures(
     conn,
 ) -> tuple[dict[tuple[str, str], dict[date, float]], dict[str, str], dict[str, list[tuple[date, float]]]]:
@@ -371,6 +484,7 @@ def results_section(
     first: date,
     last: date,
     draws: int = DRAWS,
+    surprise_lines: list[str] | None = None,
 ) -> str:
     significant = [r for r in main if r.p_holm < ALPHA]
     leads = [r for r in windows if r.p_holm < ALPHA]
@@ -426,6 +540,15 @@ def results_section(
         "",
         *block_table(blocks),
         "",
+        *(
+            surprise_lines
+            or [
+                "### Exploratory: surprise size and move size (EA-MPD)",
+                "",
+                "Not computed: EA-MPD file missing. Run `make surprises` first.",
+                "",
+            ]
+        ),
     ]
     return "\n".join(lines)
 
@@ -467,9 +590,32 @@ def main(argv: list[str] | None = None) -> None:
     window_rows = compare_windows(prices, classes, decisions, args.draws)
     matched_rows = compare_matched(measures, prices, classes, decisions, args.draws)
     blocks = block_check(measures, decisions)
+    surprise_lines = None
+    if ea_mpd.PATH.exists():
+        surprises = ea_mpd.read()
+        fed = fomc_overlaps(decisions)
+        surprise_lines = surprise_section(
+            compare_surprise(measures, decisions, surprises, SURPRISE, draws=args.draws),
+            compare_surprise(measures, decisions, surprises, SURPRISE_CHECK, draws=args.draws),
+            compare_surprise(measures, decisions, surprises, SURPRISE, skip=fed, draws=args.draws),
+            len([d for d in fed if SURPRISE in surprises.get(d, {})]),
+            measure_check(measures, decisions, surprises, args.draws),
+            classes,
+        )
+    else:
+        logger.warning("EA-MPD file missing; surprise analysis skipped (make surprises)")
     write_report(
         results_section(
-            main_rows, thursday_rows, window_rows, matched_rows, blocks, classes, min(days), max(days), args.draws
+            main_rows,
+            thursday_rows,
+            window_rows,
+            matched_rows,
+            blocks,
+            classes,
+            min(days),
+            max(days),
+            args.draws,
+            surprise_lines,
         )
     )
     print(f"{len(decisions)} decision days; wrote {REPORT.relative_to(ROOT)}")
