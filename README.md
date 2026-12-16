@@ -12,9 +12,9 @@ analysis and engineering project: it does not predict prices, and nothing in it 
 
 | Part | Where it has run | Proof |
 |---|---|---|
-| Ingestion, warehouse, dbt models and tests, detector | Locally and in CI on every push | 151 unit and integration tests, 40 dbt models and tests |
-| Daily job as a Docker image | Locally and in CI | CI builds the image and runs dbt and detection from it |
-| Daily job as an Airflow DAG | Locally ([airflow/](airflow/README.md)) | Screenshot below, CI loads the DAG |
+| Ingestion, warehouse, dbt models and tests, detector | Daily on AWS; also locally and in CI on every push | 151 unit and integration tests, 40 dbt models and tests |
+| Daily job as a Docker image | On AWS (ECS Fargate, daily at 18:00); also locally and in CI | CI builds the image and runs dbt and detection from it; the deploy workflow pushes it to AWS |
+| Daily job as an Airflow DAG | Locally only, as an alternative to the AWS schedule ([airflow/](airflow/README.md)) | Screenshot below, CI loads the DAG |
 | AWS: network, RDS, ECR, ECS Fargate, schedule, failure alerts | **Real AWS**, eu-north-1, since 2026-12-16 ([infra/](infra/README.md)); before that in a local emulator (Floci) | First run with full history: 3.5 minutes, exit code 0, 40 of 40 dbt models and tests, 754 alerts. The 18:00 schedule started a task by itself, and the failure rule sent one alert when that start failed |
 | Image deploy from GitHub with OIDC, no stored keys | GitHub Actions to AWS | Sign-in and push to ECR work (deploys after CI on `main`) |
 | Dashboard | Locally (`make dashboard`), and publicly on Streamlit Community Cloud from a daily snapshot | Screenshot above; [live link](https://market-anomaly-monitor.streamlit.app) |
