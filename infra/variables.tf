@@ -46,7 +46,7 @@ variable "alert_email" {
 }
 
 variable "github_repository" {
-  description = "owner/name of the GitHub repository whose workflow may push images."
+  description = "The repository as GitHub names it in its OIDC token: owner@owner-id/name@repo-id (immutable subject; see gh api repos/OWNER/REPO/actions/oidc/customization/sub)."
   type        = string
-  default     = "taneeshk12/market-anomaly-monitor"
+  default     = "taneeshk12@69989113/market-anomaly-monitor@1495214059"
 }

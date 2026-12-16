@@ -19,7 +19,8 @@ data "aws_iam_policy_document" "github_assume" {
       values   = ["sts.amazonaws.com"]
     }
     # Only jobs of this repository that use the GitHub environment "aws". Other repositories, forks and pull
-    # requests get nothing; who may use the environment is set in the repository settings.
+    # requests get nothing; who may use the environment is set in the repository settings. GitHub's subject holds the
+    # owner's and repository's numeric IDs, so a renamed or re-created repository with the same name gets nothing either.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
