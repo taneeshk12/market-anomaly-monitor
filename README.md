@@ -9,7 +9,7 @@ This is an analysis and engineering project. It does not predict prices, and not
 detector was compared with it. The evaluation is a first draft.
 The daily job is packed in a Docker image. Its AWS setup is written in Terraform and tested against a local emulator,
 not on real AWS yet ([infra/](infra/README.md)). It can also run as a local Airflow DAG ([airflow/](airflow/README.md)).
-The dashboard is not built yet.
+A local dashboard shows the alerts with their explanations ([app/](app/dashboard.py), `make dashboard`).
 
 ## Architecture
 
@@ -116,6 +116,12 @@ or two days out of 50, which can be chance. With equally many alerts (516 each),
 The z-score therefore stays the detector that saves alerts: it works for all 12 instruments, and its scores are easier
 to explain.
 
+
+### Dashboard
+
+`make dashboard` opens a Streamlit page on http://localhost:8501: the newest data days, alert counts, one instrument's
+price with its alert days marked (hover for the explanation), and the alert table. It reads the database with a
+read-only connection.
 
 ### ECB rate-decision study
 

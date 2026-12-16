@@ -64,6 +64,14 @@ jobs:
           ../.venv-dbt/bin/dbt build --profiles-dir . --project-dir .
       - name: Detect and save alerts on the synthetic data
         run: python -m detection
+      - name: Load the dashboard on the synthetic data
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          at = AppTest.from_file("app/dashboard.py", default_timeout=60).run()
+          assert not at.exception, [e.value for e in at.exception]
+          print({m.label: m.value for m in at.metric})
+          PY
       - name: Build the Docker image
         run: docker build -t market-anomaly-monitor .
       - name: Run dbt and detection from the image  # without ingestion: CI does not download real data
