@@ -1,27 +1,49 @@
 # Market Data Platform and Anomaly Monitor
 
-Loads daily euro exchange rates (ECB) and crypto prices (Binance) into a tested PostgreSQL warehouse. It is the
-base for a monitor that will flag unusual price and volume moves and explain each alert with the data behind it.
+Every day this pipeline loads euro exchange rates (ECB) and crypto prices (Binance) into a tested PostgreSQL
+warehouse, flags unusual price and volume moves, and explains each alert with the numbers behind it. It is an
+analysis and engineering project: it does not predict prices, and nothing in it is trading advice.
 
-This is an analysis and engineering project. It does not predict prices, and nothing in it is trading advice.
+![Dashboard: BTC/USDT daily close over one year with alert days marked by kind](docs/images/dashboard.png)
 
-**Status:** ingestion, warehouse, dbt models and a baseline anomaly detector work locally. A second
-detector was compared with it. The evaluation is a first draft.
-The daily job is packed in a Docker image. Its AWS setup is written in Terraform and tested against a local emulator,
-not on real AWS yet ([infra/](infra/README.md)). It can also run as a local Airflow DAG ([airflow/](airflow/README.md)).
-A local dashboard shows the alerts with their explanations ([app/](app/dashboard.py), `make dashboard`).
+## What runs where
+
+| Part | Where it has run | Proof |
+|---|---|---|
+| Ingestion, warehouse, dbt models and tests, detector | Locally and in CI on every push | 105 unit and integration tests, 40 dbt models and tests |
+| Daily job as a Docker image | Locally and in CI | CI builds the image and runs dbt and detection from it |
+| Daily job as an Airflow DAG | Locally ([airflow/](airflow/README.md)) | Screenshot below, CI loads the DAG |
+| AWS: network, RDS, ECR, ECS Fargate, schedule, failure alerts | **Only in a local AWS emulator** (Floci) ([infra/](infra/README.md)) | Created, run and destroyed there; not on real AWS yet |
+| Image deploy from GitHub with OIDC, no stored keys | Workflow runs and skips until an AWS account is connected | Login and push untested |
+| Dashboard | Locally (`make dashboard`) | Screenshot above |
+
+![Airflow: one run of the market_daily DAG, all five steps successful in 21 seconds](docs/images/airflow-run.png)
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     ECB[ECB Data Portal API] --> ING[Python ingestion<br/>validate, upsert]
-    BIN[Binance daily and monthly files] -->|SHA-256 check| ING
+    BIN[Binance daily files] -->|SHA-256 check| ING
     ING --> PG[(PostgreSQL<br/>star schema)]
-    PG --> DBT[dbt<br/>staging, intermediate, marts<br/>data tests]
-    DBT --> MART[fct_market_daily]
-    MART --> DET[Baseline detector<br/>robust z-score] --> ALERT[fact_alert<br/>with explanations]
+    PG --> DBT[dbt<br/>staging, intermediate, marts<br/>tests, freshness]
+    DBT --> DET[Detector<br/>robust z-score] --> ALERT[fact_alert<br/>with explanations]
+    ALERT --> DASH[Streamlit dashboard]
+    subgraph RUN[Runs as]
+        SH[scripts/daily.sh in a Docker image]
+        AF[Airflow DAG, local]
+        AWS[ECS Fargate task at 18:00,<br/>alerts by SNS: emulator only]
+    end    RUN -.->|daily at 18:00| ING
 ```
+
+## Results
+
+| Question | Answer | Details |
+|---|---|---|
+| How often does it alert? | 754 alerts since 2020 for 12 instruments, about 2 a week | [Baseline detector](#baseline-detector) |
+| Does it find known events? | 17 of 24 events (71%), 6 of 120 ordinary days flagged. **Draft:** the events were drafted by an AI assistant and not yet checked by hand | [docs/EVALUATION.md](docs/EVALUATION.md) |
+| Is a multivariate detector better? | No measurable difference on crypto (8 of 10 events each) | [Second detector](#second-detector-mahalanobis-distance-crypto-only) |
+| Do markets move more on ECB decision days? | No measurable difference in 0 of 17 comparisons; only effects of about 1.5× or more could have been found | [docs/ECB_STUDY.md](docs/ECB_STUDY.md) |
 
 ## What is loaded
 
@@ -49,7 +71,18 @@ make evaluate          # compare with the labels
 make test
 ```
 
-After that, `make daily` loads the last 10 days, checks freshness, rebuilds the models and updates the alerts.
+make dashboard         # http://localhost:8501
+```
+
+Other ways to run the same daily job:
+
+```bash
+make airflow-up        # Airflow on http://localhost:8085, the DAG starts paused
+make practice-up       # the AWS setup in a local emulator, no account needed; then make practice-run
+make practice-down     # remove it again
+```
+
+After the first load, `make daily` loads the last 10 days, checks freshness, rebuilds the models and updates the alerts.
 
 `make docker-daily` runs the same job inside its Docker image, the way it will run in the cloud. The image has no
 passwords in it, runs as a normal user and stops with an error status at the first failed step, so bad data never
@@ -135,6 +168,9 @@ results; details and every number in [docs/ECB_STUDY.md](docs/ECB_STUDY.md) (`ma
 
 ## Limits
 
+- **Labels are few and self-made.** 24 events and 120 random days; the events were drafted by an AI assistant and
+  have not been checked by hand. The recall and precision above are a draft.
+- **One period, public data only:** 2020 to 2026, 12 instruments chosen by hand, all still traded today.
 - Alerts say that a move was unusual, not why it happened. Most alerts have no label, so it is unknown how many are useful.
 - The two sources are measured at different times: ECB rates at 14:15 Frankfurt time, Binance closes at the end of
   the UTC day. Same-day moves are not directly comparable.
@@ -142,6 +178,12 @@ results; details and every number in [docs/ECB_STUDY.md](docs/ECB_STUDY.md) (`ma
 - ECB rates have no volume, high or low.
 - Crypto prices come from one exchange and are quoted in USDT, not US dollars.
 - The instruments were chosen by hand and are all still traded today, so the set is not representative.
+
+## Cost and teardown
+
+Not measured: nothing has run on real AWS yet. The design avoids the usual cost traps (no NAT gateway, the smallest
+database, one short task a day, logs kept 14 days), and `terraform destroy` removes everything including the
+database and images ([infra/README.md](infra/README.md)). Measured costs will be added after a real run.
 
 ## Data licences
 
