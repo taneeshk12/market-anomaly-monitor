@@ -1,0 +1,51 @@
+"""Percentile bootstrap intervals for medians and for the effect between two groups.
+
+Idea: the sample we have stands in for the population. Drawing from it with replacement, many times, shows how much
+the median would vary between samples of the same size; the middle 95% of those medians is the interval.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import numpy as np
+
+DRAWS = 10_000
+SEED = 20261216
+LEVEL = 0.95
+
+Effect = Callable[[float, float], float]
+
+
+def ratio(event: float, ordinary: float) -> float:
+    return event / ordinary
+
+
+def difference(event: float, ordinary: float) -> float:
+    return event - ordinary
+
+
+def medians(values: np.ndarray, rng: np.random.Generator, draws: int = DRAWS) -> np.ndarray:
+    """Median of `draws` resamples of the same size, drawn with replacement."""
+    picks = rng.integers(0, len(values), size=(draws, len(values)))
+    return np.median(values[picks], axis=1)
+
+
+def interval(samples: np.ndarray, level: float = LEVEL) -> tuple[float, float]:
+    tail = (1 - level) / 2
+    low, high = np.quantile(samples, [tail, 1 - tail])
+    return float(low), float(high)
+
+
+def effect_intervals(
+    events: np.ndarray, ordinary: np.ndarray, effect: Effect, rng: np.random.Generator, draws: int = DRAWS
+) -> dict[str, tuple[float, float]]:
+    """Intervals for the event median, the ordinary median and their effect. The groups are resampled separately."""
+    event_medians = medians(events, rng, draws)
+    ordinary_medians = medians(ordinary, rng, draws)
+    effects = np.array([effect(e, o) for e, o in zip(event_medians, ordinary_medians, strict=True)])
+    return {
+        "event": interval(event_medians),
+        "ordinary": interval(ordinary_medians),
+        "effect": interval(effects),
+    }

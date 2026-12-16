@@ -45,11 +45,11 @@ def test_split_keeps_ordinary_days_away_from_decisions():
     assert all((D + timedelta(int(v))).isoweekday() == 4 for v in thursdays)
 
 
-def test_permutation_p_small_when_events_are_larger_and_large_when_not():
+def test_reference_p_small_when_events_are_larger_and_large_when_not():
     rng = np.random.default_rng(0)
     ordinary = rng.normal(0, 1, 2000)
-    assert s.permutation_p(np.full(30, 3.0), ordinary, np.random.default_rng(1)) < 0.001
-    assert s.permutation_p(np.full(30, -3.0), ordinary, np.random.default_rng(1)) > 0.99
+    assert s.reference_p(np.full(30, 3.0), ordinary, np.random.default_rng(1)) < 0.001
+    assert s.reference_p(np.full(30, -3.0), ordinary, np.random.default_rng(1)) > 0.99
 
 
 def test_holm_by_hand():
