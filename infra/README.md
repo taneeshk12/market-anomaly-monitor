@@ -16,7 +16,7 @@ was tested in [Floci](https://github.com/floci-io/floci), a local AWS emulator.
 | Normal daily run | Exit code 0, snapshot uploaded; public files readable, bucket listing and writing refused (403) |
 | Schedule | The 18:00 schedule started a task by itself. It failed to start because the image had not been pushed yet |
 | Failure alert | The event rule caught that failed start and published one message to SNS (no email subscribed yet) |
-| Not seen yet | A successful scheduled run, the 26-hour alarm returning to OK, email delivery, the real monthly cost |
+| Not seen yet | A successful scheduled run, the 26-hour alarm returning to OK, email delivery, the real monthly cost (Free plan credits on 2026-12-16: $120 unused) |
 
 What real AWS showed that the emulator could not:
 
@@ -89,7 +89,8 @@ GitHub stores **no AWS key**. For each run GitHub signs a short-lived token nami
 
 Set up after `terraform apply` on real AWS (Settings → Environments → New environment `aws`):
 
-1. Variable `AWS_DEPLOY_ROLE_ARN` = `terraform output -raw deploy_role_arn`, variable `AWS_REGION` = `eu-central-1`.
+1. Variable `AWS_DEPLOY_ROLE_ARN` = `terraform output -raw deploy_role_arn`, variable `AWS_REGION` = the region
+   Terraform deployed to (`eu-north-1` for this account; `eu-central-1` if you keep the default).
 2. Deployment branches: only `main`.
 
 Until then the workflow runs and skips with a notice. Changes to the infrastructure itself are still applied by hand

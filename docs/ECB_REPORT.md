@@ -215,5 +215,6 @@ below about 1.5× remain possible.
 2. **Intraday crypto: done** (section 11). Next: one pooled crypto measure in the same hours, fixed in advance,
    tested on decisions after November 2026. Hourly FX would need a licensed source.
 3. **Controls.** Fed decisions are used (section 11); US CPI release dates are still missing.
-4. **New questions, fixed in advance:** whether crypto moves less on decision days (two-sided), and EUR/USD and EUR/GBP
+4. **The two leads are pre-registered for new decisions** (EUR/CHF surprise, pooled crypto range; see the study
+   log, "Prospective tests"). No more re-testing on the old data. **New questions, fixed in advance:** whether crypto moves less on decision days (two-sided), and EUR/USD and EUR/GBP
    on decisions after 2026.
