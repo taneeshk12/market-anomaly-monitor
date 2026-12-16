@@ -58,7 +58,7 @@ study:  ## ECB rate-decision study -> docs/ECB_STUDY.md and its charts
 	$(PY) -m analysis.figures
 
 dashboard:  ## Open the dashboard on http://localhost:8501
-	$(PY) -m streamlit run app/dashboard.py
+	$(PY) -m streamlit run app/dashboard.py --server.address 127.0.0.1  # this machine only
 
 daily: ingest dbt-freshness dbt-build detect  ## Everything the daily run does
 

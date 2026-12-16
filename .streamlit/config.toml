@@ -2,7 +2,6 @@
 base = "light"  # the chart colours were checked against a white surface only
 
 [server]
-address = "127.0.0.1"  # this machine only
 headless = true
 
 [browser]
