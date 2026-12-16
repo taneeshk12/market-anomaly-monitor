@@ -49,3 +49,21 @@ def effect_intervals(
         "ordinary": interval(ordinary_medians),
         "effect": interval(effects),
     }
+
+
+def block_length(n: int) -> int:
+    """A common rule for the block length: n^(1/3), rounded."""
+    return max(1, round(n ** (1 / 3)))
+
+
+def block_medians(values: np.ndarray, rng: np.random.Generator, draws: int = DRAWS, block: int | None = None):
+    """Moving block bootstrap: glue random runs of `block` consecutive values together, then take the median.
+
+    Values must be in time order. Dependence between neighbouring days stays inside each block.
+    """
+    n = len(values)
+    block = block or block_length(n)
+    blocks = -(-n // block)  # ceiling division
+    starts = rng.integers(0, n - block + 1, size=(draws, blocks))
+    picks = (starts[:, :, None] + np.arange(block)).reshape(draws, -1)[:, :n]
+    return np.median(values[picks], axis=1)

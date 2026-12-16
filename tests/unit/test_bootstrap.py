@@ -42,3 +42,17 @@ def test_same_seed_same_interval():
 def test_ratio_and_difference():
     assert bootstrap.ratio(3.0, 2.0) == pytest.approx(1.5)
     assert bootstrap.difference(0.1, 0.3) == pytest.approx(-0.2)
+
+
+def test_block_length_rule():
+    assert bootstrap.block_length(1565) == 12 and bootstrap.block_length(2264) == 13
+
+
+def test_blocks_widen_the_interval_for_dependent_data():
+    rng = np.random.default_rng(4)
+    # volatility that comes in waves: 40-day calm and turbulent stretches
+    levels = np.repeat(rng.choice([0.5, 2.0], size=50), 40)
+    values = np.abs(rng.normal(0, levels))
+    independent = bootstrap.interval(bootstrap.medians(values, np.random.default_rng(5), 3000))
+    blocks = bootstrap.interval(bootstrap.block_medians(values, np.random.default_rng(5), 3000, block=40))
+    assert (blocks[1] - blocks[0]) > 1.5 * (independent[1] - independent[0])

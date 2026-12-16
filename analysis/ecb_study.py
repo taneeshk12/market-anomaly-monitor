@@ -6,7 +6,9 @@ The method section above it is not touched: it was fixed before the first result
 
 from __future__ import annotations
 
+import argparse
 import csv
+import logging
 from collections import defaultdict
 from contextlib import closing
 from dataclasses import dataclass
@@ -17,9 +19,12 @@ from pathlib import Path
 import numpy as np
 import psycopg2
 
-from analysis import bootstrap
+from analysis import bootstrap, matched
 from analysis.event_windows import EXPLORATORY, ordinary_days, window_moves
+from analysis.multiple_testing import benjamini_hochberg, holm
 from ingestion.config import ROOT, db_params
+
+logger = logging.getLogger("ecb_study")
 
 DECISIONS = ROOT / "analysis" / "ecb_decision_days.csv"
 REPORT = ROOT / "docs" / "ECB_STUDY.md"
@@ -89,16 +94,6 @@ def reference_p(events: np.ndarray, ordinary: np.ndarray, rng: np.random.Generat
     return (1 + int(np.sum(medians >= np.median(events)))) / (draws + 1)
 
 
-def holm(p_values: list[float]) -> list[float]:
-    """Holm-adjusted p-values, in the original order."""
-    order = sorted(range(len(p_values)), key=p_values.__getitem__)
-    adjusted, running = [0.0] * len(p_values), 0.0
-    for rank, i in enumerate(order):
-        running = max(running, min(1.0, (len(p_values) - rank) * p_values[i]))
-        adjusted[i] = running
-    return adjusted
-
-
 @dataclass
 class Row:
     symbol: str
@@ -109,6 +104,7 @@ class Row:
     ordinary_median: float
     p: float
     p_holm: float = 1.0
+    p_bh: float = 1.0
     window: str = ""  # empty for the baseline window
     effect_interval: tuple[float, float] = (float("nan"), float("nan"))
 
@@ -124,6 +120,13 @@ class Row:
         return f"{low:.2f}× to {high:.2f}×" if self.measure == "move" else f"{low:+.2f} to {high:+.2f}"
 
 
+def correct(rows) -> None:
+    """Holm (decides) and Benjamini-Hochberg (reported) within one family of rows."""
+    p_values = [r.p for r in rows]
+    for row, p_holm, p_bh in zip(rows, holm(p_values), benjamini_hochberg(p_values), strict=True):
+        row.p_holm, row.p_bh = p_holm, p_bh
+
+
 def add_intervals(rows: list[Row], samples: list[tuple[np.ndarray, np.ndarray]]) -> None:
     """Bootstrap interval of each row's effect. Own random generator, so the p-values do not change."""
     rng = np.random.default_rng(bootstrap.SEED)
@@ -132,7 +135,9 @@ def add_intervals(rows: list[Row], samples: list[tuple[np.ndarray, np.ndarray]])
         row.effect_interval = bootstrap.effect_intervals(events, ordinary, effect, rng)["effect"]
 
 
-def compare(measures: dict[tuple[str, str], dict[date, float]], decisions: list[date], thursdays_only: bool):
+def compare(
+    measures: dict[tuple[str, str], dict[date, float]], decisions: list[date], thursdays_only: bool, draws: int = DRAWS
+):
     rng = np.random.default_rng(SEED)
     rows, samples = [], []
     for (symbol, kind), measure in sorted(measures.items(), key=lambda kv: (kv[0][1], kv[0][0])):
@@ -146,17 +151,16 @@ def compare(measures: dict[tuple[str, str], dict[date, float]], decisions: list[
                 len(ordinary),
                 float(np.median(events)),
                 float(np.median(ordinary)),
-                reference_p(events, ordinary, rng),
+                reference_p(events, ordinary, rng, draws),
             )
         )
-    for row, adjusted in zip(rows, holm([r.p for r in rows]), strict=True):
-        row.p_holm = adjusted
+    correct(rows)
     add_intervals(rows, samples)
     return rows
 
 
 def compare_windows(
-    prices: dict[str, list[tuple[date, float]]], classes: dict[str, str], decisions: list[date]
+    prices: dict[str, list[tuple[date, float]]], classes: dict[str, str], decisions: list[date], draws: int = DRAWS
 ) -> list[Row]:
     """Exploratory family: every window in EXPLORATORY for every instrument, Holm-corrected together."""
     rng = np.random.default_rng(SEED)
@@ -178,14 +182,79 @@ def compare_windows(
                     len(ordinary),
                     float(np.median(events)),
                     float(np.median(ordinary)),
-                    reference_p(events, ordinary, rng),
+                    reference_p(events, ordinary, rng, draws),
                     window=window.label,
                 )
             )
-    for row, adjusted in zip(rows, holm([r.p for r in rows]), strict=True):
-        row.p_holm = adjusted
+    correct(rows)
     add_intervals(rows, samples)
     return rows
+
+
+@dataclass
+class MatchedRow:
+    symbol: str
+    measure: str
+    result: matched.MatchedResult
+    p_holm: float = 1.0
+    p_bh: float = 1.0
+
+    @property
+    def p(self) -> float:
+        return self.result.p
+
+    def show(self, value: float) -> str:
+        return f"{np.exp(value):.2f}×" if self.measure == "move" else f"{value:+.2f}"
+
+
+def compare_matched(
+    measures: dict[tuple[str, str], dict[date, float]],
+    prices: dict[str, list[tuple[date, float]]],
+    classes: dict[str, str],
+    decisions: list[date],
+    draws: int = DRAWS,
+) -> list[MatchedRow]:
+    """Stage 3 family: every baseline measure, each decision against its own d-35..d-6 days."""
+    rng = np.random.default_rng(SEED)
+    rows = []
+    for (symbol, kind), measure in sorted(measures.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        days = [d for d, _ in prices[symbol]]
+        eligible = (
+            matched.fx_two_calendar_day_windows(days) if classes[symbol] == "fx" else matched.crypto_weekdays(days)
+        )
+        pairs = matched.match(measure, eligible, decisions)
+        c = matched.smallest_step(measure) if kind == "move" else 0.0
+        result = matched.test(pairs, kind, c, rng, draws)
+        if result.skipped:
+            logger.info("%s %s: %d decision(s) without enough reference days", symbol, kind, result.skipped)
+        rows.append(MatchedRow(symbol, kind, result))
+    correct(rows)
+    return rows
+
+
+@dataclass(frozen=True)
+class BlockCheck:
+    symbol: str
+    measure: str
+    block: int
+    independent: tuple[float, float]
+    blocks: tuple[float, float]
+
+    @property
+    def widening(self) -> float:
+        return (self.blocks[1] - self.blocks[0]) / (self.independent[1] - self.independent[0])
+
+
+def block_check(measures: dict[tuple[str, str], dict[date, float]], decisions: list[date]) -> list[BlockCheck]:
+    """Side check: interval of the ordinary-day median, independent days versus blocks of consecutive days."""
+    out = []
+    for (symbol, kind), measure in sorted(measures.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        _, ordinary = split(measure, decisions)  # in time order: the measures are built from sorted series
+        rng = np.random.default_rng(bootstrap.SEED)
+        independent = bootstrap.interval(bootstrap.medians(ordinary, rng))
+        blocks = bootstrap.interval(bootstrap.block_medians(ordinary, rng))
+        out.append(BlockCheck(symbol, kind, bootstrap.block_length(len(ordinary)), independent, blocks))
+    return out
 
 
 # Data and report
@@ -224,8 +293,8 @@ def read_measures(
 def table(rows: list[Row], classes: dict[str, str]) -> list[str]:
     lines = [
         "| Instrument | Measure | Decision days | Ordinary days | Median on decision days | Median on ordinary days "
-        "| Effect | 95% interval of effect | p | p after Holm |",
-        "|---|---|--:|--:|--:|--:|--:|--:|--:|--:|",
+        "| Effect | 95% interval of effect | p | p after Holm | p after BH |",
+        "|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|",
     ]
     for r in rows:
         if r.measure == "move":
@@ -236,7 +305,7 @@ def table(rows: list[Row], classes: dict[str, str]) -> list[str]:
         mark = " **" if r.p_holm < ALPHA else ""
         lines.append(
             f"| {r.symbol}{' (main)' if r.symbol == MAIN else ''} | {what} | {r.n_events} | {r.n_ordinary} | {values} "
-            f"| {r.effect} | {r.interval} | {r.p:.4f} | {r.p_holm:.4f}{mark} |"
+            f"| {r.effect} | {r.interval} | {r.p:.4f} | {r.p_holm:.4f}{mark} | {r.p_bh:.4f} |"
         )
     return lines
 
@@ -244,20 +313,64 @@ def table(rows: list[Row], classes: dict[str, str]) -> list[str]:
 def window_table(rows: list[Row]) -> list[str]:
     lines = [
         "| Instrument | Window | Decision days | Ordinary days | Median on decision days | Median on ordinary days "
-        "| Effect | 95% interval of effect | p | p after Holm (60 tests) |",
-        "|---|---|--:|--:|--:|--:|--:|--:|--:|--:|",
+        "| Effect | 95% interval of effect | p | p after Holm (60 tests) | p after BH |",
+        "|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|",
     ]
     for r in sorted(rows, key=lambda r: (r.symbol, [w.label for w in EXPLORATORY].index(r.window))):
         mark = " **" if r.p_holm < ALPHA else ""
         lines.append(
             f"| {r.symbol} | {r.window} | {r.n_events} | {r.n_ordinary} | {100 * r.event_median:.2f}% "
-            f"| {100 * r.ordinary_median:.2f}% | {r.effect} | {r.interval} | {r.p:.4f} | {r.p_holm:.4f}{mark} |"
+            f"| {100 * r.ordinary_median:.2f}% | {r.effect} | {r.interval} | {r.p:.4f} | {r.p_holm:.4f}{mark} "
+            f"| {r.p_bh:.4f} |"
+        )
+    return lines
+
+
+def matched_table(rows: list[MatchedRow], classes: dict[str, str]) -> list[str]:
+    lines = [
+        "| Instrument | Measure | Decisions used | Left out | Reference days per decision (median) "
+        "| Median abnormal value | 95% interval | p | p after Holm | p after BH |",
+        "|---|---|--:|--:|--:|--:|--:|--:|--:|--:|",
+    ]
+    for r in rows:
+        what = ("2-day move" if classes[r.symbol] == "fx" else "daily move") if r.measure == "move" else "volume"
+        low, high = r.result.interval
+        mark = " **" if r.p_holm < ALPHA else ""
+        lines.append(
+            f"| {r.symbol}{' (main)' if r.symbol == MAIN else ''} | {what} | {r.result.n_events} | {r.result.skipped} "
+            f"| {r.result.reference_days:.0f} | {r.show(r.result.median_abnormal)} | {r.show(low)} to {r.show(high)} "
+            f"| {r.p:.4f} | {r.p_holm:.4f}{mark} | {r.p_bh:.4f} |"
+        )
+    return lines
+
+
+def block_table(rows: list[BlockCheck]) -> list[str]:
+    def fmt(r: BlockCheck, iv: tuple[float, float]) -> str:
+        return f"{100 * iv[0]:.3f}% to {100 * iv[1]:.3f}%" if r.measure == "move" else f"{iv[0]:+.3f} to {iv[1]:+.3f}"
+
+    lines = [
+        "| Instrument | Measure | Block length | Interval, independent days | Interval, blocks "
+        "| Width, blocks / independent |",
+        "|---|---|--:|--:|--:|--:|",
+    ]
+    for r in rows:
+        lines.append(
+            f"| {r.symbol} | {r.measure} | {r.block} | {fmt(r, r.independent)} | {fmt(r, r.blocks)} "
+            f"| {r.widening:.2f} |"
         )
     return lines
 
 
 def results_section(
-    main: list[Row], thursdays: list[Row], windows: list[Row], classes: dict[str, str], first: date, last: date
+    main: list[Row],
+    thursdays: list[Row],
+    windows: list[Row],
+    matched_rows: list[MatchedRow],
+    blocks: list[BlockCheck],
+    classes: dict[str, str],
+    first: date,
+    last: date,
+    draws: int = DRAWS,
 ) -> str:
     significant = [r for r in main if r.p_holm < ALPHA]
     leads = [r for r in windows if r.p_holm < ALPHA]
@@ -267,7 +380,8 @@ def results_section(
         f"Generated by `python -m analysis.ecb_study` from the data of {first} to {last}. "
         f"Volume is the log of the ratio to the 30-day median: +0.69 means double, 0 means usual. "
         f"Effect for moves: median on decision days divided by median on ordinary days. "
-        f"**Bold**: below {ALPHA:.0%} after the Holm correction.",
+        f"**Bold**: below {ALPHA:.0%} after the Holm correction. BH: Benjamini-Hochberg, reported, not used to decide. "
+        f"Monte Carlo draws per test: {draws:,}.",
         "",
         "### All ordinary days",
         "",
@@ -294,6 +408,24 @@ def results_section(
         + (": " + ", ".join(f"{r.symbol} {r.window}" for r in leads) + "." if leads else ".")
         + " Exploratory: a lead for new data, not a finding.",
         "",
+        "### Exploratory: each decision against its own recent days",
+        "",
+        "Abnormal value: for moves the event move relative to the median of its own reference days d-35 to d-6 "
+        "(1.00× = as usual); for volume the difference in log volume (0 = as usual). The interval resamples whole "
+        "decisions. One family of 17 tests.",
+        "",
+        *matched_table(matched_rows, classes),
+        "",
+        f"{sum(r.p_holm < ALPHA for r in matched_rows)} of {len(matched_rows)} matched comparisons are below "
+        f"{ALPHA:.0%} after the Holm correction.",
+        "",
+        "### Side check: block bootstrap for the ordinary-day median",
+        "",
+        "Interval of the median on ordinary days (all ordinary days, main analysis). Blocks of consecutive ordinary "
+        "days keep short-range dependence; a width ratio above 1 means the independent-days interval was too narrow.",
+        "",
+        *block_table(blocks),
+        "",
     ]
     return "\n".join(lines)
 
@@ -306,16 +438,40 @@ def write_report(section: str, path: Path = REPORT) -> None:
     path.write_text(head + section + ("\n" + tail if tail else ""))
 
 
-def main() -> None:
+def check_draws(measures, decisions, draws: int) -> None:
+    """Print the main p-values with the default and with `draws` Monte Carlo draws. Writes nothing."""
+    base = compare(measures, decisions, thursdays_only=False)
+    more = compare(measures, decisions, thursdays_only=False, draws=draws)
+    print(f"| Instrument | Measure | p, {DRAWS:,} draws | p, {draws:,} draws | difference |")
+    for a, b in zip(base, more, strict=True):
+        print(f"| {a.symbol} | {a.measure} | {a.p:.4f} | {b.p:.4f} | {b.p - a.p:+.4f} |")
+    print(f"Largest difference: {max(abs(a.p - b.p) for a, b in zip(base, more, strict=True)):.4f}")
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="python -m analysis.ecb_study", description=__doc__)
+    parser.add_argument("--draws", type=int, default=DRAWS, help="Monte Carlo draws per test (default %(default)s)")
+    parser.add_argument("--check-draws", type=int, metavar="N", help="only compare main p-values with N draws")
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     decisions = read_decision_days()
     with closing(psycopg2.connect(**db_params())) as conn:
         measures, classes, prices = read_measures(conn)
     days = [d for m in measures.values() for d in m]
     decisions = [d for d in decisions if min(days) <= d <= max(days)]
-    main_rows = compare(measures, decisions, thursdays_only=False)
-    thursday_rows = compare(measures, decisions, thursdays_only=True)
-    window_rows = compare_windows(prices, classes, decisions)
-    write_report(results_section(main_rows, thursday_rows, window_rows, classes, min(days), max(days)))
+    if args.check_draws:
+        check_draws(measures, decisions, args.check_draws)
+        return
+    main_rows = compare(measures, decisions, thursdays_only=False, draws=args.draws)
+    thursday_rows = compare(measures, decisions, thursdays_only=True, draws=args.draws)
+    window_rows = compare_windows(prices, classes, decisions, args.draws)
+    matched_rows = compare_matched(measures, prices, classes, decisions, args.draws)
+    blocks = block_check(measures, decisions)
+    write_report(
+        results_section(
+            main_rows, thursday_rows, window_rows, matched_rows, blocks, classes, min(days), max(days), args.draws
+        )
+    )
     print(f"{len(decisions)} decision days; wrote {REPORT.relative_to(ROOT)}")
     print("\n".join(table(main_rows, classes)))
 
