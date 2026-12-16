@@ -1,0 +1,2 @@
+# Charts of the ECB study (analysis/figures.py). Not in the job image.
+matplotlib>=3.9,<4.0

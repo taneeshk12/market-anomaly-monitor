@@ -5,6 +5,8 @@ differ on the days of scheduled ECB monetary policy decisions from other days. I
 cause**: other news on the same days is not removed, and nothing here measures whether a decision was a surprise.
 This is not trading advice.
 
+This file is the study log. The readable report with charts is [ECB_REPORT.md](ECB_REPORT.md).
+
 ## Method (written and committed before any result was computed)
 
 **Event days.** The 55 scheduled monetary policy decisions from 23 January 2020 to 29 October 2026, all Thursdays,

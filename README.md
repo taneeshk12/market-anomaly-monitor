@@ -43,7 +43,7 @@ flowchart LR
 | How often does it alert? | 754 alerts since 2020 for 12 instruments, about 2 a week | [Baseline detector](#baseline-detector) |
 | Does it find known events? | 17 of 24 events (71%), 6 of 120 ordinary days flagged. **Draft:** the events were drafted by an AI assistant and not yet checked by hand | [docs/EVALUATION.md](docs/EVALUATION.md) |
 | Is a multivariate detector better? | No measurable difference on crypto (8 of 10 events each) | [Second detector](#second-detector-mahalanobis-distance-crypto-only) |
-| Do markets move more on ECB decision days? | No measurable difference in 0 of 17 comparisons; only effects of about 1.5× or more could have been found | [docs/ECB_STUDY.md](docs/ECB_STUDY.md) |
+| Do markets move more on ECB decision days? | No: 0 of 17 comparisons significant, and robustness checks agree; only effects of about 1.5× or more could have been found | [docs/ECB_REPORT.md](docs/ECB_REPORT.md) |
 
 ## What is loaded
 
@@ -164,7 +164,8 @@ read-only connection.
 ### ECB rate-decision study
 
 Do markets move more on the days of the ECB's 55 scheduled rate decisions (2020 to 2026)? Method fixed before the
-results; details and every number in [docs/ECB_STUDY.md](docs/ECB_STUDY.md) (`make study`).
+results. Report with charts: [docs/ECB_REPORT.md](docs/ECB_REPORT.md); every number and the order in which
+methods were fixed: [docs/ECB_STUDY.md](docs/ECB_STUDY.md) (`make study`).
 
 - **No measurable difference:** 0 of 17 comparisons (moves of 7 euro rates and 5 crypto pairs, volume of the crypto
   pairs) are below 5% after correcting for the number of tests. The main one, EUR/USD: 1.06× the ordinary 2-day move.

@@ -47,8 +47,9 @@ detect:  ## Score every day, save the alerts and print a summary
 evaluate:  ## Compare the detector with the labels -> docs/EVALUATION.md
 	$(PY) -m detection.evaluate
 
-study:  ## ECB rate-decision study -> docs/ECB_STUDY.md
+study:  ## ECB rate-decision study -> docs/ECB_STUDY.md and its charts
 	$(PY) -m analysis.ecb_study
+	$(PY) -m analysis.figures
 
 dashboard:  ## Open the dashboard on http://localhost:8501
 	$(PY) -m streamlit run app/dashboard.py
