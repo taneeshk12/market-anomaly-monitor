@@ -35,3 +35,5 @@ dbt/.user.yml
 *.tfstate.*
 *.tfplan
 *.tfvars
+# Downloaded third-party files, not redistributed (see analysis/ea_mpd.py)
+data/external/*

@@ -1,2 +1,4 @@
 # Charts of the ECB study (analysis/figures.py). Not in the job image.
 matplotlib>=3.9,<4.0
+# Reads the ECB's EA-MPD workbook (analysis/ea_mpd.py).
+openpyxl>=3.1,<4.0
