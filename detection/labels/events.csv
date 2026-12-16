@@ -1,25 +1,25 @@
 date,symbol,event,source_url,checked
-2020-12-22,XRPUSDT,SEC sues Ripple over unregistered XRP sales,https://www.sec.gov/news/press-release/2020-338,no
-2021-02-08,BTCUSDT,Tesla discloses a $1.5 billion bitcoin purchase,https://www.bloomberg.com/news/articles/2021-02-08/tesla-invests-1-5-billion-in-bitcoin-plans-to-accept-cryptocurrency,no
-2021-05-19,BTCUSDT,Sell-off after Chinese industry bodies warn against crypto services,https://uk.finance.yahoo.com/news/bitcoin-crashes-three-month-low-122804864.html,no
-2021-09-07,BTCUSDT,El Salvador adopts bitcoin as legal tender,https://www.theblock.co/post/116791/bitcoin-plummets-10000-on-el-salvadors-first-day,no
-2022-06-13,ETHUSDT,Crypto lender Celsius freezes withdrawals,https://www.bloomberg.com/news/articles/2022-06-13/crypto-lender-celsius-freezes-withdrawals-fueling-market-rout,no
-2022-09-15,ETHUSDT,Ethereum completes the Merge to proof of stake,https://fortune.com/2022/09/15/ethereum-completes-merge-upgrade-shifts-to-proof-of-stake/,no
-2022-11-09,SOLUSDT,Binance abandons its rescue of FTX,https://www.axios.com/2022/11/09/binance-walks-away-ftx,no
-2023-06-05,BNBUSDT,SEC sues Binance and its founder,https://www.sec.gov/news/press-release/2023-101,no
-2024-01-10,BTCUSDT,SEC approves spot bitcoin ETFs,https://www.axios.com/2024/01/10/sec-approves-spot-bitcoin-etfs-after-much-hype,no
-2025-10-10,BTCUSDT,Record crypto liquidations after a US tariff threat against China,https://www.theblock.co/post/374266,no
-2022-02-24,EURPLN,Russia invades Ukraine,https://www.rte.ie/news/business/2022/0224/1282670-currency-movements,no
-2022-06-16,EURCHF,Swiss National Bank raises rates unexpectedly,https://www.cnbc.com/2022/06/16/swiss-national-bank-unexpectedly-hikes-rates-by-half-a-point.html,no
-2022-07-21,EURUSD,ECB raises rates for the first time in 11 years by more than expected,https://www.cnbc.com/2022/07/21/european-central-bank-raises-rates-by-50-basis-points-its-first-hike-in-11-years.html,no
-2022-09-20,EURSEK,Riksbank raises its policy rate by 1 percentage point,https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2022/policy-rate-raised-by-1-percentage-point/,no
-2022-09-23,EURGBP,UK mini-budget,https://www.irishtimes.com/business/2022/09/23/uks-biggest-tax-cuts-since-1972-trigger-crash-in-pound-bonds,no
-2022-12-20,EURJPY,Bank of Japan unexpectedly widens its yield band,https://www.axios.com/2022/12/20/what-the-bank-japans-surprise-means-for-the-world,no
-2023-09-06,EURPLN,Polish central bank cuts rates by 0.75 points instead of the expected 0.25,https://notesfrompoland.com/2023/09/06/polish-central-bank-surprises-market-with-larger-than-expected-interest-rate-cut/,no
-2024-03-21,EURCHF,Swiss National Bank cuts rates unexpectedly,https://www.cnbc.com/2024/03/21/switzerland-becomes-first-major-economy-to-cut-interest-rates-in-surprise-move.html,no
-2024-06-09,EURUSD,French president calls a snap election,https://www.euronews.com/2024/06/10/euro-slumps-after-macron-calls-election-and-far-right-surges-in-europe,no
-2024-08-05,EURJPY,Yen carry trades unwind and the Nikkei has its worst day since 1987,https://www.bis.org/publ/bisbull90.pdf,no
-2024-11-06,EURUSD,Donald Trump wins the US presidential election,https://www.euronews.com/business/2024/11/06/stocks-rally-and-euro-tumbles-as-trump-declares-victory-in-the-us-election,no
-2025-03-04,EURUSD,Germany plans a 500 billion euro fund and looser debt rules,https://www.morningstar.com/markets/german-fiscal-bazooka-sends-euro-bund-yields-surging,no
-2025-04-02,EURUSD,US announces broad tariffs,https://www.euronews.com/2025/04/03/euro-surges-toward-five-month-high-after-trump-liberation-day-speech,no
-2025-04-08,EURCNY,China sets the yuan's daily rate past 7.20 per dollar,https://www.bloomberg.com/news/articles/2025-04-08/pboc-greenlights-yuan-weakness-with-fixing-past-7-2-per-dollar,no
+2020-12-22,XRPUSDT,SEC sues Ripple over unregistered XRP sales,https://www.sec.gov/news/press-release/2020-338,yes
+2021-02-08,BTCUSDT,Tesla discloses a $1.5 billion bitcoin purchase,https://www.bloomberg.com/news/articles/2021-02-08/tesla-invests-1-5-billion-in-bitcoin-plans-to-accept-cryptocurrency,yes
+2021-05-19,BTCUSDT,Sell-off after Chinese industry bodies warn against crypto services,https://uk.finance.yahoo.com/news/bitcoin-crashes-three-month-low-122804864.html,yes
+2021-09-07,BTCUSDT,El Salvador adopts bitcoin as legal tender,https://www.theblock.co/post/116791/bitcoin-plummets-10000-on-el-salvadors-first-day,yes
+2022-06-13,ETHUSDT,Crypto lender Celsius freezes withdrawals,https://www.bloomberg.com/news/articles/2022-06-13/crypto-lender-celsius-freezes-withdrawals-fueling-market-rout,yes
+2022-09-15,ETHUSDT,Ethereum completes the Merge to proof of stake,https://fortune.com/2022/09/15/ethereum-completes-merge-upgrade-shifts-to-proof-of-stake/,yes
+2022-11-09,SOLUSDT,Binance abandons its rescue of FTX,https://www.axios.com/2022/11/09/binance-walks-away-ftx,yes
+2023-06-05,BNBUSDT,SEC sues Binance and its founder,https://www.sec.gov/news/press-release/2023-101,yes
+2024-01-10,BTCUSDT,SEC approves spot bitcoin ETFs,https://www.axios.com/2024/01/10/sec-approves-spot-bitcoin-etfs-after-much-hype,yes
+2025-10-10,BTCUSDT,Record crypto liquidations after a US tariff threat against China,https://www.theblock.co/post/374266,yes
+2022-02-24,EURPLN,Russia invades Ukraine,https://www.rte.ie/news/business/2022/0224/1282670-currency-movements,yes
+2022-06-16,EURCHF,Swiss National Bank raises rates unexpectedly,https://www.cnbc.com/2022/06/16/swiss-national-bank-unexpectedly-hikes-rates-by-half-a-point.html,yes
+2022-07-21,EURUSD,ECB raises rates for the first time in 11 years by more than expected,https://www.cnbc.com/2022/07/21/european-central-bank-raises-rates-by-50-basis-points-its-first-hike-in-11-years.html,yes
+2022-09-20,EURSEK,Riksbank raises its policy rate by 1 percentage point,https://www.riksbank.se/en-gb/press-and-published/notices-and-press-releases/press-releases/2022/policy-rate-raised-by-1-percentage-point/,yes
+2022-09-23,EURGBP,UK mini-budget,https://www.irishtimes.com/business/2022/09/23/uks-biggest-tax-cuts-since-1972-trigger-crash-in-pound-bonds,yes
+2022-12-20,EURJPY,Bank of Japan unexpectedly widens its yield band,https://www.axios.com/2022/12/20/what-the-bank-japans-surprise-means-for-the-world,yes
+2023-09-06,EURPLN,Polish central bank cuts rates by 0.75 points instead of the expected 0.25,https://notesfrompoland.com/2023/09/06/polish-central-bank-surprises-market-with-larger-than-expected-interest-rate-cut/,yes
+2024-03-21,EURCHF,Swiss National Bank cuts rates unexpectedly,https://www.cnbc.com/2024/03/21/switzerland-becomes-first-major-economy-to-cut-interest-rates-in-surprise-move.html,yes
+2024-06-09,EURUSD,French president calls a snap election,https://www.euronews.com/2024/06/10/euro-slumps-after-macron-calls-election-and-far-right-surges-in-europe,yes
+2024-08-05,EURJPY,Yen carry trades unwind and the Nikkei has its worst day since 1987,https://www.bis.org/publ/bisbull90.pdf,yes
+2024-11-06,EURUSD,Donald Trump wins the US presidential election,https://www.euronews.com/business/2024/11/06/stocks-rally-and-euro-tumbles-as-trump-declares-victory-in-the-us-election,yes
+2025-03-04,EURUSD,Germany plans a 500 billion euro fund and looser debt rules,https://www.morningstar.com/markets/german-fiscal-bazooka-sends-euro-bund-yields-surging,yes
+2025-04-02,EURUSD,US announces broad tariffs,https://www.euronews.com/2025/04/03/euro-surges-toward-five-month-high-after-trump-liberation-day-speech,yes
+2025-04-08,EURCNY,China sets the yuan's daily rate past 7.20 per dollar,https://www.bloomberg.com/news/articles/2025-04-08/pboc-greenlights-yuan-weakness-with-fixing-past-7-2-per-dollar,yes

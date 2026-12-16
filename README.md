@@ -41,7 +41,7 @@ flowchart LR
 | Question | Answer | Details |
 |---|---|---|
 | How often does it alert? | 754 alerts since 2020 for 12 instruments, about 2 a week | [Baseline detector](#baseline-detector) |
-| Does it find known events? | 17 of 24 events (71%), 6 of 120 ordinary days flagged. **Draft:** the events were drafted by an AI assistant and not yet checked by hand | [docs/EVALUATION.md](docs/EVALUATION.md) |
+| Does it find known events? | 17 of 24 events (71%), 6 of 120 ordinary days flagged. Events drafted by an AI assistant, checked by hand (24 of 24); a small label set | [docs/EVALUATION.md](docs/EVALUATION.md) |
 | Is a multivariate detector better? | No measurable difference on crypto (8 of 10 events each) | [Second detector](#second-detector-mahalanobis-distance-crypto-only) |
 | Do markets move more on ECB decision days? | No: 0 of 17 comparisons significant, and robustness checks agree; only effects of about 1.5× or more could have been found. Surprise and hourly analyses give leads, not findings | [docs/ECB_REPORT.md](docs/ECB_REPORT.md) |
 
@@ -116,9 +116,10 @@ looking at any labelled events. Each alert is explained from a template that onl
 > about 2.1%. Volume was 4.8 times its usual level (score +4.5, unusual). Other crypto instruments with an unusual
 > price move that day: 3 of 3 (BNBUSDT -44.1%, ETHUSDT -44.6%, XRPUSDT -34.9%).
 
-### Evaluation (draft)
+### Evaluation
 
-The event list was drafted by an AI assistant from news sources and **has not been checked by hand yet**. It was
+The event list was drafted by an AI assistant from news sources and **checked by hand by the project owner (24 of
+24, 2026-12-16)**. It was
 committed before the first scoring run. Rules: [docs/LABELLING.md](docs/LABELLING.md). Every event with its scores:
 [docs/EVALUATION.md](docs/EVALUATION.md).
 
@@ -181,7 +182,8 @@ methods were fixed: [docs/ECB_STUDY.md](docs/ECB_STUDY.md) (`make study`).
 ## Limits
 
 - **Labels are few and self-made.** 24 events and 120 random days; the events were drafted by an AI assistant and
-  have not been checked by hand. The recall and precision above are a draft.
+  checked by hand. With so few labels the intervals are wide (recall 51% to 85%), and the events were chosen
+  because they were large, which favours detection.
 - **One period, public data only:** 2020 to 2026, 12 instruments chosen by hand, all still traded today.
 - Alerts say that a move was unusual, not why it happened. Most alerts have no label, so it is unknown how many are useful.
 - The two sources are measured at different times: ECB rates at 14:15 Frankfurt time, Binance closes at the end of

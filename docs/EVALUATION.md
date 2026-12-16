@@ -2,7 +2,7 @@
 
 Written by `make evaluate`. Labels and scoring rule: [LABELLING.md](LABELLING.md).
 
-**The event list is small and was drafted by an AI assistant. Checked by the project owner: 0 of 24 events.**
+**The event list is small and was drafted by an AI assistant. Checked by the project owner: 24 of 24 events.**
 
 ## Baseline, all instruments
 
