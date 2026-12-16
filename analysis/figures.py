@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import psycopg2  # noqa: E402
 
-from analysis import bootstrap, ecb_study  # noqa: E402
+from analysis import bootstrap, ea_mpd, ecb_study, hourly  # noqa: E402
 from analysis.event_windows import EXPLORATORY, Window, window_moves  # noqa: E402
 from ingestion.config import ROOT, db_params  # noqa: E402
 
@@ -257,6 +257,64 @@ def event_time_chart(prices, classes, decisions, measures, name: str) -> None:
     save(fig, name)
 
 
+def surprise_chart(measures, decisions, surprises, rows, name: str) -> None:
+    by_symbol = {r.symbol: r for r in rows if r.measure == "move"}
+    fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.6), sharex=True)
+    for ax, symbol, label in zip(axes, ("EURCHF", "EURUSD"), ("EUR/CHF", "EUR/USD"), strict=True):
+        values = measures[(symbol, "move")]
+        days = [d for d in decisions if d in values and ecb_study.SURPRISE in surprises.get(d, {})]
+        x = [abs(surprises[d][ecb_study.SURPRISE]) for d in days]
+        y = [values[d] * 100 for d in days]
+        ax.plot(x, y, "o", color=EVENT, ms=6, mec="white", mew=0.8)
+        r = by_symbol[symbol]
+        ax.set_title(f"{label}: ρ {r.rho:+.2f}, Holm {r.p_holm:.3f} (n={r.n})", loc="left")
+        ax.set_xlabel("|3-month OIS surprise| (basis points)")
+    axes[0].set_ylabel("2-day move on the decision (%)")
+    fig.suptitle("Surprise size and move size, one dot per ECB decision", x=0.01, ha="left")
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    note(
+        fig,
+        "Surprise: change of the 3-month OIS rate in the ECB's announcement window (EA-MPD, source: ECB; absolute "
+        "values). ρ: Spearman rank correlation. EUR/CHF passes the correction but fails both checks fixed in advance "
+        "(1-month surprise; without decisions next to a Fed announcement): a lead, not a finding.",
+    )
+    save(fig, name)
+
+
+def hourly_chart(event_rows, placebo_rows, name: str) -> None:
+    fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.6), sharey=True)
+    for ax, measure in zip(axes, ("range", "turnover"), strict=True):
+        pairs = [(e, p) for e, p in zip(event_rows, placebo_rows, strict=True) if e.measure == measure]
+        y = np.arange(len(pairs))[::-1]
+        for yi, (e, p) in zip(y, pairs, strict=True):
+            for row, offset, colour, marker in ((e, 0.15, EVENT, "o"), (p, -0.15, MUTED, "s")):
+                ax.plot(row.effect_interval, [yi + offset] * 2, color=colour, lw=2)
+                ax.plot(row.effect, yi + offset, marker, color=colour, ms=6, mec="white")
+        ax.axvline(1, color=MUTED, lw=1.5, ls=(0, (6, 4)))
+        ax.set_xscale("log")
+        ticks = [0.75, 1, 1.25, 1.5]
+        ax.set_xticks(ticks, [f"{t:g}×" for t in ticks])
+        ax.minorticks_off()
+        ax.set_yticks(y, [e.symbol for e, _ in pairs])
+        ax.grid(axis="y", visible=False)
+        ax.set_title(f"{measure} (3 hours)", loc="left")
+        ax.set_xlabel("decision Thursdays relative to other Thursdays")
+    handles = [
+        axes[0].plot([], [], "o-", color=EVENT, label="13:00–16:00 Frankfurt (announcement)")[0],
+        axes[0].plot([], [], "s-", color=MUTED, label="09:00–12:00 Frankfurt (placebo)")[0],
+    ]
+    fig.suptitle("Hourly crypto on ECB decision days, with 95% intervals", x=0.01, y=0.99, ha="left")
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.01, 0.93), ncol=2, fontsize=8)
+    fig.tight_layout(rect=(0, 0, 1, 0.86), w_pad=2)
+    note(
+        fig,
+        "Each Thursday is scaled by its 8 previous non-decision Thursdays in the same hours. None of the 10 "
+        "announcement-hour tests passes the Holm correction; the five coins move together, so their common lean is "
+        "weaker evidence than 10 separate results.",
+    )
+    save(fig, name)
+
+
 def main() -> None:
     decisions = ecb_study.read_decision_days()
     with closing(psycopg2.connect(**db_params())) as conn:
@@ -291,6 +349,17 @@ def main() -> None:
     windows_chart(main_rows, window_rows, "windows.png")
     p_values_chart(main_rows, "p_values.png")
     event_time_chart(prices, classes, decisions, measures, "event_time.png")
+    if ea_mpd.PATH.exists():
+        surprises = ea_mpd.read()
+        rows = ecb_study.compare_surprise(measures, decisions, surprises, ecb_study.SURPRISE)
+        surprise_chart(measures, decisions, surprises, rows, "surprise.png")
+    if all((hourly.RAW / symbol).exists() for symbol in hourly.SYMBOLS):
+        bars = {symbol: hourly.read(symbol) for symbol in hourly.SYMBOLS}
+        hourly_chart(
+            ecb_study.compare_hourly(bars, decisions, hourly.EVENT_HOURS),
+            ecb_study.compare_hourly(bars, decisions, hourly.PLACEBO_HOURS),
+            "hourly.png",
+        )
 
 
 if __name__ == "__main__":

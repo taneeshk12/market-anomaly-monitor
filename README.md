@@ -43,7 +43,7 @@ flowchart LR
 | How often does it alert? | 754 alerts since 2020 for 12 instruments, about 2 a week | [Baseline detector](#baseline-detector) |
 | Does it find known events? | 17 of 24 events (71%), 6 of 120 ordinary days flagged. **Draft:** the events were drafted by an AI assistant and not yet checked by hand | [docs/EVALUATION.md](docs/EVALUATION.md) |
 | Is a multivariate detector better? | No measurable difference on crypto (8 of 10 events each) | [Second detector](#second-detector-mahalanobis-distance-crypto-only) |
-| Do markets move more on ECB decision days? | No: 0 of 17 comparisons significant, and robustness checks agree; only effects of about 1.5× or more could have been found | [docs/ECB_REPORT.md](docs/ECB_REPORT.md) |
+| Do markets move more on ECB decision days? | No: 0 of 17 comparisons significant, and robustness checks agree; only effects of about 1.5× or more could have been found. Surprise and hourly analyses give leads, not findings | [docs/ECB_REPORT.md](docs/ECB_REPORT.md) |
 
 ## What is loaded
 
@@ -169,8 +169,14 @@ methods were fixed: [docs/ECB_STUDY.md](docs/ECB_STUDY.md) (`make study`).
 
 - **No measurable difference:** 0 of 17 comparisons (moves of 7 euro rates and 5 crypto pairs, volume of the crypto
   pairs) are below 5% after correcting for the number of tests. The main one, EUR/USD: 1.06× the ordinary 2-day move.
+- **Exploratory additions, each fixed before its results:** other windows, a matched comparison, the ECB's own
+  surprise measure (EA-MPD, 47 decisions) with a Fed control, and hourly crypto data with a placebo. No result holds
+  up as a finding. Two leads to test on new decisions: EUR/CHF moved more after bigger surprises, and crypto range
+  and turnover were 6–18% higher in the announcement hours. The check that matters most: our daily EUR/USD move
+  barely tracks the ECB's intraday reaction (ρ +0.15), so daily data misses most of it.
 - With 55 days, only effects of roughly 1.5× or more could have been found. An association study: it cannot show
   cause, and it is not trading advice.
+- Every method used, explained with small examples: [docs/ECB_METHODS_EXPLAINED.md](docs/ECB_METHODS_EXPLAINED.md).
 
 ## Limits
 

@@ -5,7 +5,8 @@ pairs. It describes associations, not causes, and nothing in it is trading advic
 
 This report explains the study from start to finish. The record of what was decided when, with every table, is the
 study log [ECB_STUDY.md](ECB_STUDY.md): each method there was committed to git before its results were computed.
-Code: [analysis/](../analysis/). Rerun everything with `make study`.
+Code: [analysis/](../analysis/). Rerun everything with `make surprises hourly study`. Each method explained with small
+examples: [ECB_METHODS_EXPLAINED.md](ECB_METHODS_EXPLAINED.md).
 
 ## 1. Executive summary
 
@@ -165,6 +166,10 @@ All 17 rows: [ECB_STUDY.md](ECB_STUDY.md#results).
 ![Effect sizes with 95% intervals, against all ordinary days and against each decision's own recent days](images/ecb/effects.png)
 
 ![Median moves on the days around the decisions, compared with ordinary days](images/ecb/event_time.png)
+
+![Surprise size against move size for EUR/CHF and EUR/USD, one dot per decision](images/ecb/surprise.png)
+
+![Hourly crypto range and turnover on decision Thursdays, announcement hours against the morning placebo](images/ecb/hourly.png)
 
 The days around the decisions mostly stay inside the range of ordinary days. The low BTC values at days −5 and +2 are
 Saturdays, not ECB effects.
