@@ -34,8 +34,8 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U ci -d market_ci" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -84,7 +84,7 @@ jobs:
   airflow:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the Airflow image
         run: docker build -f airflow/Dockerfile -t airflow-check .
       - name: Load the DAG
@@ -96,8 +96,8 @@ jobs:
       run:
         working-directory: infra
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "1.17.3"
       - run: terraform fmt -check -recursive
