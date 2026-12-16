@@ -36,7 +36,8 @@ flowchart LR
         AF[Airflow DAG, local]
         AWS[ECS Fargate task at 18:00 on AWS,<br/>failure alerts by SNS]
     end
-    ALERT --> SNAP[Daily snapshot in S3] --> PUB[Public dashboard<br/>Streamlit Community Cloud]    RUN -.->|daily at 18:00| ING
+    ALERT --> SNAP[Daily snapshot in S3] --> PUB[Public dashboard<br/>Streamlit Community Cloud]
+    RUN -.->|daily at 18:00| ING
 ```
 
 ## Results
@@ -72,8 +73,6 @@ make dbt-build
 make detect            # score all days and save the alerts
 make evaluate          # compare with the labels
 make test
-```
-
 make dashboard         # http://localhost:8501
 ```
 
@@ -85,9 +84,11 @@ make practice-up       # the AWS setup in a local emulator, no account needed; t
 make practice-down     # remove it again
 ```
 
+On real AWS: `terraform apply` in [infra/](infra/README.md), then the daily schedule runs it at 18:00.
+
 After the first load, `make daily` loads the last 10 days, checks freshness, rebuilds the models and updates the alerts.
 
-`make docker-daily` runs the same job inside its Docker image, the way it will run in the cloud. The image has no
+`make docker-daily` runs the same job inside its Docker image, the way it runs on AWS. The image has no
 passwords in it, runs as a normal user and stops with an error status at the first failed step, so bad data never
 reaches the detector. On an empty database, the first run needs the full history:
 `docker compose run --rm daily scripts/daily.sh --backfill`.
@@ -192,14 +193,14 @@ methods were fixed: [docs/ECB_STUDY.md](docs/ECB_STUDY.md) (`make study`).
 - **Labels are few and self-made.** 24 events and 120 random days; the events were drafted by an AI assistant and
   checked by hand. With so few labels the intervals are wide (recall 51% to 85%), and the events were chosen
   because they were large, which favours detection.
-- **One period, public data only:** 2020 to 2026, 12 instruments chosen by hand, all still traded today.
+- **One period, public data only:** 2020 to 2026, 12 instruments chosen by hand, all still traded today, so the set
+  is not representative.
 - Alerts say that a move was unusual, not why it happened. Most alerts have no label, so it is unknown how many are useful.
 - The two sources are measured at different times: ECB rates at 14:15 Frankfurt time, Binance closes at the end of
   the UTC day. Same-day moves are not directly comparable.
 - An FX return after a weekend or holiday covers several days (`days_since_previous`).
 - ECB rates have no volume, high or low.
 - Crypto prices come from one exchange and are quoted in USDT, not US dollars.
-- The instruments were chosen by hand and are all still traded today, so the set is not representative.
 
 ## Cost and teardown
 
