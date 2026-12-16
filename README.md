@@ -4,6 +4,8 @@ Every day this pipeline loads euro exchange rates (ECB) and crypto prices (Binan
 warehouse, flags unusual price and volume moves, and explains each alert with the numbers behind it. It is an
 analysis and engineering project: it does not predict prices, and nothing in it is trading advice.
 
+**Live dashboard:** <https://market-anomaly-monitor.streamlit.app> (updated daily by the job on AWS).
+
 ![Dashboard: BTC/USDT daily close over one year with alert days marked by kind](docs/images/dashboard.png)
 
 ## What runs where
@@ -13,9 +15,9 @@ analysis and engineering project: it does not predict prices, and nothing in it 
 | Ingestion, warehouse, dbt models and tests, detector | Locally and in CI on every push | 105 unit and integration tests, 40 dbt models and tests |
 | Daily job as a Docker image | Locally and in CI | CI builds the image and runs dbt and detection from it |
 | Daily job as an Airflow DAG | Locally ([airflow/](airflow/README.md)) | Screenshot below, CI loads the DAG |
-| AWS: network, RDS, ECR, ECS Fargate, schedule, failure alerts | **Only in a local AWS emulator** (Floci) ([infra/](infra/README.md)) | Created, run and destroyed there; not on real AWS yet |
-| Image deploy from GitHub with OIDC, no stored keys | Workflow runs and skips until an AWS account is connected | Login and push untested |
-| Dashboard | Locally (`make dashboard`) | Screenshot above |
+| AWS: network, RDS, ECR, ECS Fargate, schedule, failure alerts | **Real AWS**, eu-north-1, since 2026-12-16 ([infra/](infra/README.md)); before that in a local emulator (Floci) | First run with full history: 3.5 minutes, exit code 0, 40 of 40 dbt models and tests, 754 alerts. The 18:00 schedule started a task by itself, and the failure rule sent one alert when that start failed |
+| Image deploy from GitHub with OIDC, no stored keys | GitHub Actions to AWS | Sign-in and push to ECR work (deploys after CI on `main`) |
+| Dashboard | Locally (`make dashboard`), and publicly on Streamlit Community Cloud from a daily snapshot | Screenshot above; [live link](https://market-anomaly-monitor.streamlit.app) |
 
 ![Airflow: one run of the market_daily DAG, all five steps successful in 21 seconds](docs/images/airflow-run.png)
 
@@ -32,8 +34,9 @@ flowchart LR
     subgraph RUN[Runs as]
         SH[scripts/daily.sh in a Docker image]
         AF[Airflow DAG, local]
-        AWS[ECS Fargate task at 18:00,<br/>alerts by SNS: emulator only]
-    end    RUN -.->|daily at 18:00| ING
+        AWS[ECS Fargate task at 18:00 on AWS,<br/>failure alerts by SNS]
+    end
+    ALERT --> SNAP[Daily snapshot in S3] --> PUB[Public dashboard<br/>Streamlit Community Cloud]    RUN -.->|daily at 18:00| ING
 ```
 
 ## Results
@@ -162,6 +165,11 @@ to explain.
 price with its alert days marked (hover for the explanation), and the alert table. It reads the database with a
 read-only connection.
 
+The **public dashboard** (<https://market-anomaly-monitor.streamlit.app>) never touches the database. After
+detection, the daily job on AWS writes three small files to S3 (`app/snapshot.py`), and the public app reads those.
+Crypto prices appear there only as an index (first day = 100), and the close price is left out of crypto alert
+texts, because Binance data may not be republished as such.
+
 ### ECB rate-decision study
 
 Do markets move more on the days of the ECB's 55 scheduled rate decisions (2020 to 2026)? Method fixed before the
@@ -195,9 +203,10 @@ methods were fixed: [docs/ECB_STUDY.md](docs/ECB_STUDY.md) (`make study`).
 
 ## Cost and teardown
 
-Not measured: nothing has run on real AWS yet. The design avoids the usual cost traps (no NAT gateway, the smallest
-database, one short task a day, logs kept 14 days), and `terraform destroy` removes everything including the
-database and images ([infra/README.md](infra/README.md)). Measured costs will be added after a real run.
+Runs on an AWS Free plan account (credits, no charges possible), so the real cost has not been measured yet; it will
+be read from the Billing console after some days. The design avoids the usual cost traps (no NAT gateway, the smallest
+database, one short task a day, logs kept 14 days, a 122 MB image), and `terraform destroy` removes everything
+including the database, images and snapshot ([infra/README.md](infra/README.md)).
 
 ## Data licences
 
