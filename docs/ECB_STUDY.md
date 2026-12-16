@@ -83,6 +83,12 @@ it can leak in, and further than 5 days from it. Each event gets an abnormal val
 - moves: ln(event move / median of its reference moves); 0 means as usual, +0.41 means 1.5×;
 - crypto volume: event value − median of its reference values (both already logs).
 
+*Amendment, committed before any result, after checking the data:* published prices are rounded, so some moves are
+exactly 0 (for example EUR/CHF 31 times; 4 of them on decision days, for EUR/CNY, EUR/JPY, EUR/PLN and XRP/USDT).
+The logarithm of 0 does not exist. Therefore c, the instrument's smallest non-zero move over the whole period (about
+its rounding step), is added to both sides: ln((x + c) / (m + c)). c is far below a typical move, so ordinary values
+barely change.
+
 Like with like: FX reference days are only days whose 2-fixing window spans exactly 2 calendar days (no weekend or
 holiday inside), as for the Thursday decisions. Crypto reference days are Monday to Friday, because weekend volume is
 lower. The measures are those of the main analysis: FX (0, +1), crypto (0, 0) and crypto volume.
