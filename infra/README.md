@@ -17,7 +17,8 @@ was tested in [Floci](https://github.com/floci-io/floci), a local AWS emulator.
 | Schedule | The 18:00 schedule started a task by itself. It failed to start because the image had not been pushed yet |
 | Failure alert | The event rule caught that failed start and published one message to SNS (no email subscribed yet) |
 | Cost (2026-12-27) | $4.97 usage in 11 days, all from credits ($120 → $115.03); RDS is $4.80 of it; $0 billed |
-| Not seen yet | A successful scheduled run, the 26-hour alarm returning to OK, email delivery |
+| Scheduled runs (2026-12-17 to 2026-12-26) | 9 of 10 finished with `== done` and a new snapshot. On 2026-12-22 the ECB API timed out 5 times, the job exited with an error, the failure rule fired once and the alarm went to ALARM (23:29); the next day's run re-loaded the missed ECB days (10-day overlap) and the alarm returned to OK (2026-12-23 19:29) |
+| Not seen yet | Email delivery (no address subscribed) |
 
 What real AWS showed that the emulator could not:
 
