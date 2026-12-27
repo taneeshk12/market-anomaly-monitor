@@ -16,7 +16,8 @@ was tested in [Floci](https://github.com/floci-io/floci), a local AWS emulator.
 | Normal daily run | Exit code 0, snapshot uploaded; public files readable, bucket listing and writing refused (403) |
 | Schedule | The 18:00 schedule started a task by itself. It failed to start because the image had not been pushed yet |
 | Failure alert | The event rule caught that failed start and published one message to SNS (no email subscribed yet) |
-| Not seen yet | A successful scheduled run, the 26-hour alarm returning to OK, email delivery, the real monthly cost (Free plan credits on 2026-12-16: $120 unused) |
+| Cost (2026-12-27) | $4.97 usage in 11 days, all from credits ($120 → $115.03); RDS is $4.80 of it; $0 billed |
+| Not seen yet | A successful scheduled run, the 26-hour alarm returning to OK, email delivery |
 
 What real AWS showed that the emulator could not:
 

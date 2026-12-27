@@ -204,8 +204,10 @@ methods were fixed: [docs/ECB_STUDY.md](docs/ECB_STUDY.md) (`make study`).
 
 ## Cost and teardown
 
-Runs on an AWS Free plan account (credits, no charges possible), so the real cost has not been measured yet; it will
-be read from the Billing console after some days. The design avoids the usual cost traps (no NAT gateway, the smallest
+Runs on an AWS Free plan account (credits, no charges possible). Measured on 2026-12-27, 11 days after deployment:
+$4.97 of usage, all paid from credits ($120 → $115.03), so $0 billed. Almost all of it is the database
+(RDS $4.80, Secrets Manager $0.13, ECR/ECS/S3 about $0.01 each). At about $0.45 a day (≈ $14 a month) the credits
+last longer than the plan itself (it ends 2027-06-16). The design avoids the usual cost traps (no NAT gateway, the smallest
 database, one short task a day, logs kept 14 days, a 122 MB image), and `terraform destroy` removes everything
 including the database, images and snapshot ([infra/README.md](infra/README.md)).
 
